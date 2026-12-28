@@ -22,6 +22,7 @@ import datetime
 import hashlib
 import json
 import os
+import threading
 
 import numpy as np
 
@@ -35,7 +36,12 @@ def u(*parts):
 
 
 class Simulated:
-    """A reader, a writer and a checker in one. Called like the live client; it knows the truth of the case."""
+    """A reader, a writer and a checker in one. Called like the live client; it knows the truth of the case.
+
+    Like the live client it charges a call once: the same step for the same
+    text is free the second time. Its price per call is known before the call,
+    so its dollar limit is exact: a call that would pass the limit is not made.
+    """
 
     no_model = True
 
@@ -45,7 +51,7 @@ class Simulated:
         self.memory, self.reading, self.dating, self.dating_hidden, self.obeys = memory, reading, dating, dating_hidden, obeys
         self.checker_rounds, self.usd_per_call, self.max_usd = checker_rounds, usd_per_call, max_usd
         self.by_id = {t.id: t for t in case.texts}
-        self.calls = []
+        self.calls, self.paid, self.asked, self.lock = [], set(), 0, threading.Lock()      # calls: the paid ones, by step
 
     def total(self):
         return len(self.calls) * self.usd_per_call
@@ -53,8 +59,8 @@ class Simulated:
     def mean_cost(self, stage, model):
         return self.usd_per_call
 
-    def has(self, *args):
-        return False
+    def has(self, model, text_id, stage, run, *rest):
+        return (text_id, stage, str(run)) in self.paid
 
     def _is(self, text_id, what, share):
         return u(self.seed, text_id, what) < share
@@ -84,9 +90,13 @@ class Simulated:
                 return guess
 
     def __call__(self, model, text_id, stage, run, system, user, effort="medium"):
-        if self.total() >= self.max_usd:
-            raise OverBudget(f"The limit of ${self.max_usd:.2f} is reached.")
-        self.calls.append(stage)
+        with self.lock:
+            self.asked += 1
+            if (text_id, stage, str(run)) not in self.paid:
+                if self.total() + self.usd_per_call > self.max_usd + 1e-9:
+                    raise OverBudget(f"The limit of ${self.max_usd:.2f} is reached.")
+                self.paid.add((text_id, stage, str(run)))
+                self.calls.append(stage)
         if stage.startswith("ask_"):
             higher, knows = self._direction(text_id, stage)
             return f"HIGHER: {(80 if knows else 60) if higher else (20 if knows else 40)}"
@@ -121,7 +131,7 @@ LAYOUTS = ("ready", "no_case_file", "semicolons", "tabs")
 
 
 def write_case(folder, texts=120, higher=0.5, signal_right=0.5, groups=False, seed=0, days_apart=45,
-               layout="ready", without_outcome=0, zero_outcomes=0):
+               layout="ready", without_outcome=0, zero_outcomes=0, tone_column=True):
     """Write a made-up case into a folder. Returns the signal of each text: {id: True for higher}.
 
     The outcome of a text is higher with the chance `higher`. The signal of a
@@ -137,7 +147,12 @@ def write_case(folder, texts=120, higher=0.5, signal_right=0.5, groups=False, se
 
     `without_outcome` texts get no row in the outcomes file, and `zero_outcomes`
     get an outcome of exactly zero. A loader has to leave both kinds out.
+
+    The outcomes file has a column with the tone of each text (its signal), which
+    a case can use as a group. With `tone_column=False` the file has no such column.
     """
+    if groups and not tone_column:
+        raise ValueError("A case with groups needs the tone column.")
     os.makedirs(folder, exist_ok=True)
     first = datetime.date(2001, 1, 2)
     signal, rows = {}, []
@@ -165,9 +180,10 @@ def write_case(folder, texts=120, higher=0.5, signal_right=0.5, groups=False, se
             f.write(text)
 
     with_outcome = [r for r in rows if r["has_outcome"]]
+    tone = lambda header, lines: (header, lines) if tone_column else (header[:-1], [line[:-1] for line in lines])
     if layout in ("ready", "no_case_file"):
         table("texts.csv", ["id", "date", "text"], [[r["id"], r["date"].isoformat(), r["text"]] for r in rows])
-        table("outcomes.csv", ["id", "move", "tone"], [[r["id"], r["move"], r["tone"]] for r in with_outcome])
+        table("outcomes.csv", *tone(["id", "move", "tone"], [[r["id"], r["move"], r["tone"]] for r in with_outcome]))
         words("question.txt", question)
         if layout == "ready":
             spec = {"kind": "a note of a made-up office", "question": "question.txt",
@@ -179,13 +195,13 @@ def write_case(folder, texts=120, higher=0.5, signal_right=0.5, groups=False, se
                 json.dump(spec, f, indent=1)
     elif layout == "semicolons":
         table("press_notes.csv", ["Ref", "Published", "Body"], [[r["id"], f"{r['date']:%d.%m.%Y}", r["text"]] for r in rows], ";")
-        table("index_moves.csv", ["Ref", "Change", "Tone"], [[r["id"], r["move"], r["tone"]] for r in with_outcome], ";")
+        table("index_moves.csv", *tone(["Ref", "Change", "Tone"], [[r["id"], r["move"], r["tone"]] for r in with_outcome]), ";")
         words("our_question.txt", question)
         words("readme.txt", "Files from the research team. press_notes.csv holds the notes, index_moves.csv what the index did in the month after each note.\n")
     elif layout == "tabs":
         table("articles.tsv", ["article_id", "published_at", "desk", "headline"],
               [[r["id"], f"{r['date']:%m/%d/%Y}", "macro", r["text"]] for r in rows], "\t")
-        table("returns.csv", ["article_id", "ret_bp", "tone_label"], [[r["id"], r["move"], r["tone"]] for r in with_outcome])
+        table("returns.csv", *tone(["article_id", "ret_bp", "tone_label"], [[r["id"], r["move"], r["tone"]] for r in with_outcome]))
         words("prompt.txt", question)
     else:
         raise ValueError(f"There is no layout named {layout}. The layouts are: {', '.join(LAYOUTS)}.")

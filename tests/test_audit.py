@@ -128,4 +128,7 @@ def test_estimates_and_the_dollar_limit(made_up, tmp_path):
     assert abs(reader.total() - 0.5) < 1e-9
     with pytest.raises(OverBudget):
         a.run("usual")
-    assert a.done() == ["date_only"] and reader.total() <= 0.75 + 5 * 0.01      # the calls that were under way may finish
+    assert a.done() == ["date_only"] and abs(reader.total() - 0.75) < 1e-9      # its price is known, so the made-up reader stops exactly
+    reader.max_usd = 5.0
+    a.run("usual")
+    assert abs(reader.total() - 1.0) < 1e-9                                     # the 25 answers from before the stop are not paid again

@@ -113,7 +113,14 @@ def test_a_budget_that_runs_out_during_a_check_keeps_the_answers(tmp_path):
     made["reader"].max_usd = w.granted
     with pytest.raises(Refused, match="budget ran out during hidden"):
         w.run_check("hidden")
-    assert w.audit.done() == [] and made["reader"].total() >= w.granted
+    reader = made["reader"]
+    paid, calls = reader.total(), len(reader.calls)
+    assert w.audit.done() == [] and w.granted - 0.01 < paid <= w.granted + 1e-9      # the made-up reader stops exactly at the limit
+    assert w.ask_for_budget(20.0, "to finish the hidden check")["granted"] is False  # nobody is there to grant it
+    w.granted = reader.max_usd = 20.0
+    w.run_check("hidden")
+    assert w.audit.done() == ["hidden"] and len(reader.calls) > calls
+    assert reader.asked >= len(reader.calls) + calls                               # the steps from before the stop were asked again, for free
 
 
 def test_the_tools_over_mcp(tmp_path):
