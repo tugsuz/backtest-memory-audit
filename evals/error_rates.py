@@ -77,6 +77,16 @@ def markdown(result):
     return "\n".join(lines) + "\n"
 
 
+def short(result):
+    """One line per reader: the share of audits that end with "memory found", by the number of texts."""
+    sizes = sorted({r["texts"] for r in result["rows"]})
+    lines = ["| Made-up reader | " + " | ".join(f"{n} texts" for n in sizes) + " |", "|---|" + "---:|" * len(sizes)]
+    for name in dict.fromkeys(r["reader"] for r in result["rows"]):
+        found = {r["texts"]: r["memory_found"] for r in result["rows"] if r["reader"] == name}
+        lines.append(f"| {name} | " + " | ".join(f"{100 * found[n]:.0f}%" for n in sizes) + " |")
+    return "\n".join(lines) + "\n"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--audits", type=int, default=1000, help="made-up audits per row")

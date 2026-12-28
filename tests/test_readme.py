@@ -1,0 +1,88 @@
+"""The README against the code: its tables and numbers are what the code gives today."""
+import json
+import os
+import re
+
+from evals import error_rates, stats
+from memory_audit import demo, example
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def readme():
+    with open(os.path.join(ROOT, "README.md"), encoding="utf-8") as f:
+        return f.read()
+
+
+def one_line(text):
+    return re.sub(r"\s+", " ", text)
+
+
+def test_the_fed_table_and_the_sentences_about_it(tmp_path):
+    results = example.run(str(tmp_path))
+    text, flat = readme(), one_line(readme())
+    assert example.table(results) in text
+    opus = results["opus"]
+    pc = lambda x: f"{100 * x:.0f}"
+    check, difference = opus["checks"], opus["differences"]["usual_minus_date_only"]
+    assert all(r["verdict"]["verdict"] == "memory_found" for r in results.values())
+    assert f"`{opus['reader']}`, is right in {pc(check['date_only']['balanced'])}% of the cases" in flat
+    assert f"With the text and the date it is right in {pc(check['usual']['balanced'])}%." in flat
+    assert f"The difference is {pc(difference['points'])} points, with an interval from {pc(difference['low'])} to {pc(difference['high'])}." in flat
+    assert check["date_only"]["worlds_as_good"] == 0 and f"In none of {check['date_only']['worlds']:,} shuffles" in flat
+    assert f"Without the date the larger model is at {pc(check['no_date']['balanced'])}%." in flat
+    assert f"Told to forget the future it is at {pc(check['told']['balanced'])}%." in flat
+    assert (f"With hidden texts it is at {pc(check['hidden']['balanced'])}%, and it still names the release date of "
+            f"{opus['dating']['hidden']['found']} of the {opus['case']['texts']} hidden statements within {opus['case']['window_days']} days.") in flat
+    power = opus["power_of_the_date_check"]
+    assert (f"For the {opus['case']['texts']} Fed statements that is {pc(power['55'])}% for a reader that is right in 55 percent, "
+            f"and {pc(power['60'])}% for one that is right in 60.") in flat
+
+
+def test_the_error_rates_and_the_sentences_about_them():
+    with open(os.path.join(ROOT, "results", "error_rates.json"), encoding="utf-8") as f:
+        result = json.load(f)
+    text, flat = readme(), one_line(readme())
+    assert error_rates.short(result) in text
+    with open(os.path.join(ROOT, "results", "error_rates.md"), encoding="utf-8") as f:
+        assert f.read() == error_rates.markdown(result)
+    found = lambda name: [round(100 * r["memory_found"]) for r in result["rows"] if r["reader"].startswith(name)]
+    assert (min(found("No memory and no skill")), max(found("No memory and no skill"))) == (3, 5) and "in 3 to 5 percent of the audits" in flat
+    assert (min(found("No memory, but")), max(found("No memory, but"))) == (3, 4) and "is called memory in 3 to 4 percent" in flat
+    assert (min(found("Remembers 60%")), max(found("Remembers 60%"))) == (99, 100) and "is found in 99 to 100 percent of the audits" in flat
+    assert found("Remembers 10%") == [11, 19, 35] and "is found in 11, 19 and 35 percent of the audits with 50, 100 and 200 texts" in flat
+    assert f"it draws {result['settings']['audits_per_row']:,} made-up cases" in flat
+
+
+def test_the_demo_output_in_the_readme_is_the_demo(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    lines = []
+    demo.main(say=lines.append)
+    text = readme()
+    for line in "\n".join(lines).splitlines():
+        assert line in text, line
+
+
+def test_what_the_readme_says_about_the_bench():
+    with open(os.path.join(ROOT, "results", "scenarios.json"), encoding="utf-8") as f:
+        rows = json.load(f)
+    flat = one_line(readme())
+    count = lambda verdict: sum(r["verdict"] == verdict for r in rows)
+    assert len(rows) == 24 and all(r["faithful"] and r["spent_usd"] <= r["granted_usd"] <= r["limit_usd"] for r in rows)
+    assert "The rules solve 24 of 24 inside the granted budget." in flat
+    assert (f"memory found {count('memory_found')}, no sign of memory {count('no_memory_seen')}, "
+            f"nothing to explain {count('no_result')}, too few texts {count('too_few')}") in flat
+    low, high = stats.wilson(11, 12)
+    assert f"Eleven of twelve has a 95 percent interval from {100 * low:.0f} to {100 * high:.0f} percent." in flat
+    summary = os.path.join(ROOT, "results", "agent_test", "summary.md")
+    if os.path.exists(summary):                          # once the held-out half was run, the README shows its table and stops saying otherwise
+        with open(summary, encoding="utf-8") as f:
+            assert f.read().split("\n\n")[0] in readme(), "the first table of results/agent_test/summary.md is not in the README"
+        for old_claim in ("The bench has not been run with a real model", "No real model has run an audit as the agent yet",
+                          "The agent has not been tested with a real model yet"):
+            assert old_claim not in flat, f"the README still says: {old_claim}"
+    else:
+        assert "None yet. The bench has not been run with a real model." in flat
+        assert "No real model has run an audit as the agent yet." in flat
+    for path in re.findall(r"\]\(((?!http)[^)]+)\)", readme()):                   # every file that the README links to is there
+        assert os.path.exists(os.path.join(ROOT, path)), path

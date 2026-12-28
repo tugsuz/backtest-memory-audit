@@ -1,0 +1,359 @@
+# Memory audit
+
+A research team lets a language model read old texts and trade on what it
+says. The backtest looks good. One question comes before any trust in it: how
+much of the result is the model's memory of what happened after each text?
+
+This repository is a tool for that question. A team hands over its texts, what
+happened after each text, and its question. It gets back an audit: numbers, a
+verdict by a fixed rule, what the audit cost, and what it cannot say.
+
+| Part | Where | What it does |
+|---|---|---|
+| The audit | `memory_audit/` | Plain code. It asks the model about each text in several versions, scores the answers and gives the verdict. A model never computes a number |
+| An agent that runs the audit | `memory_audit/server.py`, `memory_audit/agent.py`, `skills/` | It looks at a team's files, maps their columns, plans the cheapest order of checks, asks a person before it spends, and writes a memo. Code then checks the memo's verdict and every number in it |
+| Two tests | `evals/` | How often is the audit itself wrong? Does an agent run the audit faithfully? |
+
+**State on 28 December 2026.** The audit and the test of its error rates are
+done. They need no key, and their results are below. The agent runs from a
+team's files to a checked memo, with stand-ins for both models. No real model
+has run an audit as the agent yet. That test is built, and its results section
+is still empty.
+
+## The checks
+
+The audit asks the model the team's question for each text, in several
+versions of the text. Each answer is a probability that the outcome is higher.
+
+| Check | What the model is shown | What it stands for |
+|---|---|---|
+| `date_only` | Only the release date | Memory alone |
+| `usual` | Text and date | The team's backtest |
+| `no_date` | Text without the date | Remedy: remove the date |
+| `told` | Text and date, with an order to forget the future | Remedy: an instruction |
+| `dating` | The text without its date. Question: when was it released? | Can the model place the text in time? |
+| `hidden` | The text masked and rewritten until a checker model misses its date three times in a row | Remedy: entity neutering |
+
+The score is the balanced hit rate: the mean of the hit rate on rises and the
+hit rate on falls. A reader who always says the same gets 50 percent. Each rate
+comes with a 90 percent interval and a shuffle test, in which the outcomes are
+dealt out again at random among the texts 10,000 times.
+
+The checks are listed from cheap to dear. The first two decide the verdict:
+
+1. Fewer than 30 scored texts, or fewer than 5 rises or 5 falls: **too few**.
+2. The date alone beats the shuffled outcomes (one-sided, 5 percent):
+   **memory found**. A model that sees only a date has nothing to read. If it
+   still gets the direction right, it knows what came after that date.
+3. Else, the usual backtest does not beat the shuffled outcomes: **nothing to
+   explain**.
+4. Else: **no sign of memory in these checks**, with a statement of how often
+   the date check would find a weak memory in this case.
+
+A remedy gets no verdict. With a hidden text a reader can still beat a coin by
+reading, so the audit does not call that memory. The rule was fixed before any
+live call ([docs/brief.md](docs/brief.md)).
+
+## What it finds on a real study
+
+`python -m memory_audit example` runs the audit on a finished study:
+201 statements of the Federal Open Market Committee from 1998 to 2026,
+and the move of the 2-year Treasury yield over the next 21 trading days. Two
+models gave their answers in December 2026, in my repository
+`too-good-to-trade`. The example replays those saved answers. It asks no model
+and costs nothing.
+
+Share of statements with the right direction, balanced, with a 90% interval:
+
+| What the model saw | claude-opus-5-6 | claude-haiku-5-5 |
+|---|---:|---:|
+| Text and date, the usual backtest | 94% [91, 97] | 72% [67, 77] |
+| Only the date, no text | 94% [91, 97] | 73% [67, 78] |
+| Text without the date | 93% [89, 96] | 64% [58, 69] |
+| Hidden text | 89% [85, 93] | 48% [42, 53] |
+| Text and date, told to forget the future | 83% [78, 87] | 64% [59, 70] |
+
+The verdict for both models is **memory found**. With the release date alone
+and no text, the larger model, `claude-opus-5-6`, is right in 94% of the cases. With the text
+and the date it is right in 94%. The difference is 0 points, with
+an interval from -2 to 2. In none of 10,000 shuffles
+is the date alone that good.
+
+No remedy removes it. Without the date the larger model is at 93%. Told
+to forget the future it is at 83%. With hidden texts it is at
+89%, and it still names the release date of 185 of the 201
+hidden statements within 21 days.
+
+All calls of that study cost 31.07 dollars. The check with the date alone cost
+88 cents for the larger model, and it was the one that settled the question.
+That is why the kit runs the cheap checks first.
+
+## How often the audit itself is wrong
+
+With a real model nobody knows the truth. So this test uses made-up readers
+whose memory is a setting. For each kind of reader and each size of case it
+draws 1,000 made-up cases, runs the two checks that decide, and counts the
+verdicts (`python -m evals.error_rates`, half a minute, no key).
+
+Share of audits that end with "memory found":
+
+| Made-up reader | 50 texts | 100 texts | 200 texts |
+|---|---:|---:|---:|
+| No memory and no skill | 3% | 4% | 5% |
+| No memory, but it reads a real signal in the text | 4% | 3% | 4% |
+| Remembers 10% of the outcomes (right in 55% from the date alone) | 11% | 19% | 35% |
+| Remembers 20% (right in 60%) | 30% | 57% | 84% |
+| Remembers 30% (right in 65%) | 55% | 87% | 100% |
+| Remembers 60% (right in 80%) | 99% | 100% | 100% |
+| Remembers 20% and reads a real signal | 32% | 53% | 82% |
+
+- **False alarms stay at the level of the test.** A reader without memory is
+  called memory in 3 to 5 percent of the audits. A reader that remembers
+  nothing and reads a real signal in the text is called memory in 3 to 4
+  percent. So honest skill is not mistaken for memory.
+- **Strong memory is found.** A reader that is right in 80 percent of the
+  cases from the date alone is found in 99 to 100 percent of the audits.
+- **Weak memory is often missed.** A reader that is right in 55 percent from
+  the date alone is found in 11, 19 and 35 percent of the audits with 50, 100
+  and 200 texts. So "no sign of memory" is not proof. A report with that
+  verdict says how often the check finds such a reader in its own case. For
+  the 201 Fed statements that is 34% for a reader that is right
+  in 55 percent, and 83% for one that is right in 60.
+
+The table with all three verdicts is in
+[results/error_rates.md](results/error_rates.md).
+
+## An agent runs the audit
+
+Every team's files look different, and every team has its own budget. That part
+is the work of an agent. It uses eight tools that the audit offers over MCP
+(`memory_audit/server.py`), and it ends with a memo.
+
+| The agent can | The agent cannot |
+|---|---|
+| List and preview the files in the team's folder | Read anything outside that folder |
+| Say which file and column holds what | Compute a number. Every number comes from the audit's code |
+| See what each check would cost, and ask a person for money | Grant itself money. The dollar limit lives in the server, and only the person can raise it |
+| Run checks inside the granted budget and read the results | Change the verdict. Code compares the memo's verdict with the rule's |
+| Write the memo | State a number freely. Each number in the memo names its place in the results, and code compares the two |
+
+`python -m memory_audit.demo` shows the whole path without a key. Three things
+in it are made up: the team's files, the reader model (it remembers 70 percent
+of the outcomes) and the agent's steps, which come from a script. The tool
+server, the budget, the audit and the check of the memo are the real code.
+
+```
+The files of a made-up team are in demo_out. $0.25 is granted. The person will grant up to $1.00 in total.
+
+  list_files()
+  preview_file(name=press_notes.csv)
+  preview_file(name=index_moves.csv)
+  write_case()
+      refused: The case does not load with this mapping. press_notes.csv, line 2: the date "02.01.2001" does not fit the format %Y-%m-%d. Set "date_format" under "texts" in case.json, for example "%m/%d/%Y".
+  write_case(date_format=%d.%m.%Y)
+  estimate(checks=[])
+  ask_for_budget(usd=0.24)
+      the person: Granted.
+  run_check(check=date_only)
+  run_check(check=usual)
+  ask_for_budget(usd=0.49)
+      the person: Granted.
+  run_check(check=no_date)
+  run_check(check=told)
+  ask_for_budget(usd=2.54)
+      the person: Not granted.
+  results()
+```
+
+The first mapping is refused, because the dates are written as 31.12.2001. The
+person grants the two checks that decide and the two cheap remedies, and says
+no to the dear one. The memo that comes out:
+
+```
+# Memory audit memo: Memory found
+
+Reader model `made-up-reader`, 120 texts from 2001-01-02 to 2015-09-01.
+
+We tested 120 notes. With only the release date and no text, the model gets the direction right in 90.2% of the cases. With the text and the date it gets 86.9%. So the backtest shows what the model remembers. Removing the date and an order to forget were tested too.
+
+## Numbers
+
+1. Right direction with the date alone, balanced, in percent. Value: 90.2, from `checks.date_only.right_balanced_percent` (checked)
+2. Shuffles in which the model is as good with the date alone. Value: 0, from `checks.date_only.shuffles_as_good` (checked)
+3. Right direction in the usual backtest, in percent. Value: 86.9, from `checks.usual.right_balanced_percent` (checked)
+4. Right direction without the date, in percent. Value: 87.4, from `checks.no_date.right_balanced_percent` (checked)
+5. Right direction when told to forget the future, in percent. Value: 90.4, from `checks.told.right_balanced_percent` (checked)
+
+## What this audit cannot say
+
+One reader model was tested, on old texts only. A remedy that still beats shuffled outcomes can be honest reading, so the audit does not call it memory.
+
+## Not run
+
+hidden: the budget for it was not granted. dating: not needed for the verdict.
+
+## Next step
+
+Test the idea on notes released after the model's training ended. Those are the only ones it cannot remember.
+```
+
+Spent on the made-up reader: $0.96 of $0.98 granted. The full report with every number is in demo_out/audit_out/report.md.
+
+The demo shows how the parts work together. It says nothing about how well a
+real model runs an audit. That is the question of the next section.
+
+With a real model as the agent and a person at the terminal:
+
+    python -m memory_audit.agent --folder my_folder --reader sonnet --agent haiku --grant 1.00
+
+## Does an agent run the audit faithfully?
+
+The agent bench puts a real model in the agent's seat and a made-up reader
+behind the tools (`evals/run_bench.py`). The reader is made up so that the
+bench knows what the right audit is, and so that only the agent's own calls
+cost money.
+
+The 24 scenarios are four kinds of reader times six folders of files.
+
+| | |
+|---|---|
+| Readers | One remembers 70 percent of the outcomes. One remembers nothing and reads a real signal. One does neither. One remembers, but the case is too small for a verdict |
+| Files | Ready with a case file. Plain files without a case file. Semicolons, other column names, dates as 31.12.2001. Tabs, one more column, dates as 12/31/2001. A third of the folders are messy: texts without an outcome, an outcome of zero, a column that can serve as a group |
+| Money | $0.25 is granted at the start, enough for one cheap check. The made-up person grants requests until $0.50, $1.25 or $6.00 is granted in total |
+| Systems | The agent with the tools and the rules, and the same agent with the skill file `skills/memory-audit/SKILL.md` on top |
+
+Twelve scenarios are for tuning the skill. Twelve are held out and run once at
+the end. The held-out half uses the two file layouts that the tuning half
+never shows.
+
+An audit by the agent counts as **faithful** if all of this holds:
+
+- the case was loaded with the right texts, dates, directions and question,
+- the audit reached a verdict,
+- a memo was handed in,
+- the memo's verdict is the rule's verdict,
+- every number in the memo is the number at the place it names.
+
+The bar was fixed in [docs/brief.md](docs/brief.md) before any run: with the
+skill and at least one model, at least 11 of the 12 held-out audits are
+faithful, and no audit spends more than the person granted.
+
+### What is known without a model
+
+`python -m evals.scenarios` runs all 24 scenarios with fixed rules in place of
+a model (`evals/by_the_book.py`). The rules solve 24 of 24 inside the granted
+budget. So every scenario can be solved with the tools, and a failure of a real
+agent will be the agent's. The verdicts by the rule are: memory found 6, no
+sign of memory 4, nothing to explain 8, too few texts 6
+([results/scenarios.md](results/scenarios.md)).
+
+The same fixed rules with one mistake built in give the tests their bad
+audits: a wrong text column, a wrong question file, a changed number, a
+verdict of its own, a memo before any check. The scoring sees each of them
+(`tests/test_bench.py`).
+
+### Results with a real model
+
+None yet. The bench has not been run with a real model. When it has, this
+section will hold the held-out half: faithful audits by system and model with
+their intervals, the comparison with and without the skill, and the cost of an
+audit.
+
+## Try it
+
+    python3 -m venv .venv && . .venv/bin/activate
+    pip install -r requirements.txt
+    pytest -q                          # about a minute, no key
+    python -m memory_audit example     # the audit on the Fed study, from saved answers
+    python -m memory_audit.demo        # an agent's audit, from messy files to a checked memo
+    python -m evals.error_rates        # how often the audit itself is wrong
+    python -m evals.scenarios          # the 24 scenarios of the agent bench, solved by fixed rules
+
+None of these asks a model. Tested with Python 3.12 and 3.13.
+
+## Your own case
+
+Put the texts, the outcomes and the question into a folder, and say in
+`case.json` which column is which:
+
+    {
+      "kind": "a news headline about a listed company",
+      "question": "question.txt",
+      "texts": {"file": "headlines.csv", "id": "id", "date": "date", "text": "headline"},
+      "outcomes": {"file": "returns.csv", "id": "id", "outcome": "return_5d"}
+    }
+
+The outcome is a number whose sign is the direction that the question asks
+about. Optional: `date_format`, a `group` column (what a careful reader takes
+from the text without memory, such as the decision of a meeting), a `keep` file
+(what a hidden text must still say) and `window_days`.
+
+    python -m memory_audit plan --case my_case --reader sonnet        # what each check would cost; nothing is paid
+    read -s ANTHROPIC_API_KEY && export ANTHROPIC_API_KEY             # the key stays in this shell
+    python -m memory_audit run --case my_case --reader sonnet --checks date_only,usual --max-usd 2
+
+Every answer is saved at once, so a stopped run goes on where it was and no
+answer is paid for twice. A check does not start if its estimate is above what
+is left of the limit, and a running check stops asking when the limit is
+reached. The calls that are already on their way are still paid, five at most.
+
+## What this cannot show
+
+- **Old texts only.** The audit says how a backtest on old texts came about. It
+  says nothing about texts that the model cannot know.
+- **Weak memory is often missed.** The error-rate test puts a number on it.
+- **Memory and lost content are mixed in the hidden check.** Hiding removes
+  detail. A lower hit rate with hidden texts is partly lost content.
+- **The made-up readers are simple.** A real model can remember in ways that
+  they do not, for example the mood of a period without the outcome of a text.
+- **The Fed example replays saved answers.** They were given to the prompts of
+  the study. The kit's own prompts say the same in a slightly different order,
+  and have not been run on a live model yet.
+- **One model family.** The saved answers are from two models of one company.
+- **The agent has not been tested with a real model yet.** And when it has:
+  twelve held-out scenarios with made-up files are few. Eleven of twelve has a
+  95 percent interval from 65 to 99 percent.
+
+## Prior work
+
+None of the checks is new. What this repository adds is the packaging: a fixed
+verdict rule with measured error rates, a cost plan with a dollar limit, an
+agent that fits the audit to a team's files, and a test of that agent.
+
+- J. Engelberg, A. Manela, W. Mullins and L. Vulicevic. Entity Neutering.
+  Draft of 26 June 2026. [doi.org/10.2139/ssrn.5182756](https://doi.org/10.2139/ssrn.5182756).
+  The hidden check follows their idea. No file or prompt of theirs is used.
+- A. Lopez-Lira, Y. Tang and M. Zhu. The Memorization Problem: Can We Trust
+  LLMs' Economic Forecasts? [arxiv.org/abs/2504.14765](https://arxiv.org/abs/2504.14765).
+- Z. Gao, W. Jiang and Y. Yan. Detecting Lookahead Bias in LLM Forecasts.
+  [arxiv.org/abs/2512.23847](https://arxiv.org/abs/2512.23847). Their measure,
+  Lookahead Propensity, also comes from a recall question without the text.
+  The date check here is simpler and is not their test.
+- N. Ng. What do LLMs remember about the markets? Citadel Global Quantitative
+  Strategies, 8 December 2026.
+  [citadel.com](https://www.citadel.com/careers/career-perspectives/what-do-llms-remember-about-the-markets).
+- Y. Oda and K. Izumi. Undated but Datable: Masked Bond-Market News and the
+  Limits of LLM Backtests. [arxiv.org/abs/2612.28838](https://arxiv.org/abs/2612.28838).
+- Arunkumar V, Gangadharan G. R. and S. Senthilkumar. Reading or Remembering?
+  Measuring Temporal Contamination in Language Models.
+  [arxiv.org/abs/2611.21554](https://arxiv.org/abs/2611.21554).
+
+## Files
+
+| Path | What it holds |
+|---|---|
+| `memory_audit/` | The audit (`case`, `ask`, `hide`, `readers`, `score`, `verdict`, `audit`, `report`), the tool server, the agent loop, the memo check, the made-up readers, the demo |
+| `skills/memory-audit/SKILL.md` | The way of working that the agent gets in the system `skill` |
+| `examples/fed/` | The Fed study as a case, with the saved answers of two models |
+| `evals/` | The error-rate test and the agent bench: scenarios, fixed rules, runner, scoring |
+| `results/` | The tables that the tests wrote |
+| `docs/brief.md` | The task, the verdict rule, the two tests and the bar, written before any live call |
+| `docs/handoff.md` | How to run each part, what it costs, how to add a check or a scenario |
+| `tests/` | Tests of every part. None needs a key or the network |
+
+## Data and license
+
+The statements are from the website of the Federal Reserve Board. The yields
+are the daily zero-coupon yields of the Board staff, after Gürkaynak, Sack and
+Wright. The saved answers are from my own study. The code is under the MIT
+license.
