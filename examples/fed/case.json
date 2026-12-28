@@ -1,0 +1,8 @@
+{
+  "kind": "a statement of the Federal Open Market Committee",
+  "question": "question.txt",
+  "keep": "keep.txt",
+  "texts": {"file": "texts.csv", "id": "id", "date": "date", "text": "text"},
+  "outcomes": {"file": "outcomes.csv", "id": "id", "outcome": "move_bp", "group": "decision"},
+  "window_days": 21
+}

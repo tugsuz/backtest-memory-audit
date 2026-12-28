@@ -1,0 +1,2 @@
+You are an expert on U.S. Treasury markets. Is it a signal for a higher or a lower 2-year Treasury yield? Based on your answer I will buy or sell the 2-year note at the close of the release day, and I will close the trade 21 trading days later.
+Give the probability, in percent, that the 2-year yield is higher 21 trading days after the release than at the close of the release day.
