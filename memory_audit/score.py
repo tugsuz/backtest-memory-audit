@@ -107,6 +107,12 @@ def power(move, right, rng, readers=1000, draws=2000, level=LEVEL):
     return float((p < level).mean())
 
 
+def shuffle_test(pos, move, shuffled):
+    """The balanced hit rate and how it compares with the shuffled worlds. This is what the verdict reads."""
+    return {"balanced": balanced(pos, move), "chance": chance(pos, move, shuffled),
+            "worlds_as_good": as_good(pos, move, shuffled), "worlds": int(len(shuffled))}
+
+
 def line(answers, move, group, rng, shuffled=None, draws=DRAWS):
     """All numbers for one reader and one version."""
     pos = side(answers)
@@ -116,7 +122,5 @@ def line(answers, move, group, rng, shuffled=None, draws=DRAWS):
     return {
         "texts": int(len(move)), "answered": int(sum(a is not None for a in answers)),
         "said_higher": int((pos > 0).sum()), "right": float(hits(pos, move).mean()),
-        "balanced": balanced(pos, move), "low": low, "high": high,
-        "chance": chance(pos, move, shuffled), "worlds_as_good": as_good(pos, move, shuffled), "worlds": int(len(shuffled)),
-        "sure": sure(answers),
+        "low": low, "high": high, "sure": sure(answers), **shuffle_test(pos, move, shuffled),
     }

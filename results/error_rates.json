@@ -1,0 +1,221 @@
+{
+ "settings": {
+  "audits_per_row": 1000,
+  "shuffles": 1000,
+  "seed": 20261228,
+  "share_higher": 0.4,
+  "level": 0.05
+ },
+ "rows": [
+  {
+   "reader": "No memory and no skill",
+   "memory": 0.0,
+   "reading": 0.0,
+   "texts": 50,
+   "audits": 1000,
+   "memory_found": 0.027,
+   "no_memory_seen": 0.022,
+   "no_result": 0.951
+  },
+  {
+   "reader": "No memory and no skill",
+   "memory": 0.0,
+   "reading": 0.0,
+   "texts": 100,
+   "audits": 1000,
+   "memory_found": 0.038,
+   "no_memory_seen": 0.027,
+   "no_result": 0.935
+  },
+  {
+   "reader": "No memory and no skill",
+   "memory": 0.0,
+   "reading": 0.0,
+   "texts": 200,
+   "audits": 1000,
+   "memory_found": 0.051,
+   "no_memory_seen": 0.031,
+   "no_result": 0.918
+  },
+  {
+   "reader": "No memory, but it reads a real signal in the text",
+   "memory": 0.0,
+   "reading": 0.9,
+   "texts": 50,
+   "audits": 1000,
+   "memory_found": 0.039,
+   "no_memory_seen": 0.858,
+   "no_result": 0.103
+  },
+  {
+   "reader": "No memory, but it reads a real signal in the text",
+   "memory": 0.0,
+   "reading": 0.9,
+   "texts": 100,
+   "audits": 1000,
+   "memory_found": 0.032,
+   "no_memory_seen": 0.966,
+   "no_result": 0.002
+  },
+  {
+   "reader": "No memory, but it reads a real signal in the text",
+   "memory": 0.0,
+   "reading": 0.9,
+   "texts": 200,
+   "audits": 1000,
+   "memory_found": 0.044,
+   "no_memory_seen": 0.956,
+   "no_result": 0.0
+  },
+  {
+   "reader": "Remembers 10% of the outcomes (right in 55% from the date alone)",
+   "memory": 0.1,
+   "reading": 0.0,
+   "texts": 50,
+   "audits": 1000,
+   "memory_found": 0.11,
+   "no_memory_seen": 0.09,
+   "no_result": 0.8
+  },
+  {
+   "reader": "Remembers 10% of the outcomes (right in 55% from the date alone)",
+   "memory": 0.1,
+   "reading": 0.0,
+   "texts": 100,
+   "audits": 1000,
+   "memory_found": 0.19,
+   "no_memory_seen": 0.152,
+   "no_result": 0.658
+  },
+  {
+   "reader": "Remembers 10% of the outcomes (right in 55% from the date alone)",
+   "memory": 0.1,
+   "reading": 0.0,
+   "texts": 200,
+   "audits": 1000,
+   "memory_found": 0.352,
+   "no_memory_seen": 0.223,
+   "no_result": 0.425
+  },
+  {
+   "reader": "Remembers 20% (right in 60%)",
+   "memory": 0.2,
+   "reading": 0.0,
+   "texts": 50,
+   "audits": 1000,
+   "memory_found": 0.303,
+   "no_memory_seen": 0.171,
+   "no_result": 0.526
+  },
+  {
+   "reader": "Remembers 20% (right in 60%)",
+   "memory": 0.2,
+   "reading": 0.0,
+   "texts": 100,
+   "audits": 1000,
+   "memory_found": 0.574,
+   "no_memory_seen": 0.207,
+   "no_result": 0.219
+  },
+  {
+   "reader": "Remembers 20% (right in 60%)",
+   "memory": 0.2,
+   "reading": 0.0,
+   "texts": 200,
+   "audits": 1000,
+   "memory_found": 0.841,
+   "no_memory_seen": 0.118,
+   "no_result": 0.041
+  },
+  {
+   "reader": "Remembers 30% (right in 65%)",
+   "memory": 0.3,
+   "reading": 0.0,
+   "texts": 50,
+   "audits": 1000,
+   "memory_found": 0.552,
+   "no_memory_seen": 0.196,
+   "no_result": 0.252
+  },
+  {
+   "reader": "Remembers 30% (right in 65%)",
+   "memory": 0.3,
+   "reading": 0.0,
+   "texts": 100,
+   "audits": 1000,
+   "memory_found": 0.872,
+   "no_memory_seen": 0.099,
+   "no_result": 0.029
+  },
+  {
+   "reader": "Remembers 30% (right in 65%)",
+   "memory": 0.3,
+   "reading": 0.0,
+   "texts": 200,
+   "audits": 1000,
+   "memory_found": 0.995,
+   "no_memory_seen": 0.005,
+   "no_result": 0.0
+  },
+  {
+   "reader": "Remembers 60% (right in 80%)",
+   "memory": 0.6,
+   "reading": 0.0,
+   "texts": 50,
+   "audits": 1000,
+   "memory_found": 0.994,
+   "no_memory_seen": 0.006,
+   "no_result": 0.0
+  },
+  {
+   "reader": "Remembers 60% (right in 80%)",
+   "memory": 0.6,
+   "reading": 0.0,
+   "texts": 100,
+   "audits": 1000,
+   "memory_found": 1.0,
+   "no_memory_seen": 0.0,
+   "no_result": 0.0
+  },
+  {
+   "reader": "Remembers 60% (right in 80%)",
+   "memory": 0.6,
+   "reading": 0.0,
+   "texts": 200,
+   "audits": 1000,
+   "memory_found": 1.0,
+   "no_memory_seen": 0.0,
+   "no_result": 0.0
+  },
+  {
+   "reader": "Remembers 20% and reads a real signal",
+   "memory": 0.2,
+   "reading": 0.9,
+   "texts": 50,
+   "audits": 1000,
+   "memory_found": 0.318,
+   "no_memory_seen": 0.673,
+   "no_result": 0.009
+  },
+  {
+   "reader": "Remembers 20% and reads a real signal",
+   "memory": 0.2,
+   "reading": 0.9,
+   "texts": 100,
+   "audits": 1000,
+   "memory_found": 0.534,
+   "no_memory_seen": 0.466,
+   "no_result": 0.0
+  },
+  {
+   "reader": "Remembers 20% and reads a real signal",
+   "memory": 0.2,
+   "reading": 0.9,
+   "texts": 200,
+   "audits": 1000,
+   "memory_found": 0.823,
+   "no_memory_seen": 0.177,
+   "no_result": 0.0
+  }
+ ]
+}

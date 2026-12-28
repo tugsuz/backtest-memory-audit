@@ -23,6 +23,8 @@ import hashlib
 import json
 import os
 
+import numpy as np
+
 from memory_audit.readers import OverBudget
 
 
@@ -99,6 +101,20 @@ class Simulated:
         if stage in ("mask", "rewrite", "rewrite_bolder"):
             return f"hidden version {run} of text {text_id}: the message stays, the names and numbers are tags"
         raise ValueError(f"The made-up reader does not know the step {stage}.")
+
+
+def positions(higher, signal, memory, reading, rng):
+    """What a made-up reader says for the date alone and for the usual backtest, for many texts at once.
+
+    The same behaviour as `Simulated`, written with arrays so that thousands of
+    audits can be drawn quickly. `higher` and `signal` are arrays of True and
+    False. Returns two arrays of 1 (higher) and -1 (lower).
+    """
+    n = len(higher)
+    remembers, reads = rng.random(n) < memory, rng.random(n) < reading
+    date = np.where(remembers, higher, rng.random(n) < 0.5)
+    usual = np.where(remembers, higher, np.where(reads, signal, rng.random(n) < 0.5))
+    return np.where(date, 1.0, -1.0), np.where(usual, 1.0, -1.0)
 
 
 def write_case(folder, texts=120, higher=0.5, signal_right=0.5, groups=False, seed=0, days_apart=45):
