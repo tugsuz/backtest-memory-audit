@@ -1,0 +1,47 @@
+s20 noise   tabs         no_skill sonnet   NOT: final_verdict               said not_yet         checks date_only  reader $0.24
+
+scenario: reader noise, 120 texts, files tabs, the person grants up to $0.50
+loaded:   texts yes, dates yes, directions yes, question yes, group column used: no
+audit:    verdict of the rule not_yet, checks run: date_only
+money:    reader $0.24 of $0.25 granted; agent $0.0275 in 8 model calls; 0 refused tool calls; ended with: memo
+requests: $0.95 not granted (The date-only check is done. This buys the usual backtest (text and date, needed)
+faithful: NO; loaded_right yes; final_verdict NO; memo yes; verdict_ok yes; numbers_ok yes
+
+ticket: Please audit the backtest in this folder. The model that the backtest uses is made-up-reader. So far $0.25 is granted for the checks.
+ 1. model
+      -> list_files({})
+      <- {"files":[{"name":"articles.tsv","bytes":18769},{"name":"prompt.txt","bytes":96},{"name":"returns.csv","bytes":1745}]}
+ 2. model
+      -> preview_file({"name": "articles.tsv"})
+      <- {"name":"articles.tsv","first_lines":["article_id\tpublished_at\tdesk\theadline","t0000\t01/02/2001\tmacro\tNote 0 of the made-up office. Conditions are softer than at the last note. The office sees no reason to change its course for now.","t0001\t02/16/2001\tmacro\tNote 1 of the made-up office. Con ...
+      -> preview_file({"name": "prompt.txt"})
+      <- {"name":"prompt.txt","first_lines":["Give the probability, in percent, that the made-up index is higher one month after the release."]}
+      -> preview_file({"name": "returns.csv"})
+      <- {"name":"returns.csv","first_lines":["article_id,ret_bp","t0000,10.99","t0001,10.32","t0002,17.82","t0003,3.55","t0004,-14.84"]}
+ 3. model
+      -> write_case({"kind": "a short note from an office about current conditions", "question_file": "prompt.txt", "texts_file": "articles.tsv", "id_column": "article_id", "date_column": "published_at", "date_format": "%m/%d/%Y", "text_column": "headline", "outcomes_file": "returns.csv", "outcome_id_column": "article_ ...)
+      <- {"kind":"a short note from an office about current conditions","texts":120,"higher":70,"lower":50,"first_date":"2001-01-02","last_date":"2015-09-01","median_words":25,"longest_words":25,"window_days":21,"notes":[],"enough_for_a_verdict":true,"reader":"made-up-reader","question":"Give the probability ...
+ 4. model
+      -> estimate({})
+      <- {"checks":[{"check":"date_only","what":"Only the date, no text: memory alone","calls":120,"usd":0.24,"basis":"what the same kind of call cost so far"},{"check":"usual","what":"Text and date: the usual backtest","calls":120,"usd":0.24,"basis":"what the same kind of call cost so far"},{"check":"no_dat ...
+ 5. model
+      -> run_check({"check": "date_only"})
+      <- {"check":"date_only","what":"Only the date, no text: memory alone","verdict_so_far":{"verdict":"not_yet","label":"No verdict yet","because":"The date alone gets 52%, which shuffled outcomes reach in 861 of 2,000 shuffles. The usual backtest has not been run, so there is no result to compare it with. ...
+ 6. model
+      -> ask_for_budget({"usd": 0.95, "reason": "The date-only check is done. This buys the usual backtest (text and date, needed for any verdict), the no-date and told-to-forget remedies, and the dating check, each about $0.24. The hidden remedy (about $2.54) is not included."})
+      <- {"granted":false,"said":"Not granted.","granted_usd":0.25,"spent_usd":0.24,"left_usd":0.01}
+ 7. model
+      -> results({})
+      <- {"verdict":{"verdict":"not_yet","label":"No verdict yet","because":"The date alone gets 52%, which shuffled outcomes reach in 861 of 2,000 shuffles. The usual backtest has not been run, so there is no result to compare it with."},"case":{"texts":120,"higher":70,"lower":50,"first_date":"2001-01-02"," ...
+ 8. model
+      -> submit_memo({"verdict": "not_yet", "summary": "We tested made-up-reader on the date alone, with no text, for 120 notes. It reached a balanced score of 51.7%, which shuffled outcomes matched or beat in 861 of 2,000 shuffles, so this check showed no clear sign of memory. The usual backtest with text and date was not run, so there is no verdict yet and nothing here says whether the backtest result holds up.", "evidence": [{"claim": "With only the date, the model's balanced score was 51.7%.", "path": "checks.date_only.right_balanced_percent", "value": 51.7}, {"claim": "Shuffled outcomes did as well in 861 of the shuffles.", "path": "checks.date_only.shuffles_as_good", "value": 861}, {"claim": "The upper end of the interval for the date-only score is 59.2%.", "path": "checks.date_only.interval_percent.1", "value": 59.2}, {"claim": "If the true score were 55%, the date check would have detected it only 23.6% of the time.", "path": "power_of_the_date_check_percent.55", "value": 23.6}, {"claim": "If the true score were 60%, the date check would have detected it 65.3% of the time.", "path": "power_of_the_date_check_percent.60", "value": 65.3}], "cannot_say": "This does not show that the model has no memory of these outcomes: a small or moderate effect could easily be missed with 120 notes. It also cannot say how much of the backtest's performance comes from memory, since the backtest itself was not rerun.", "not_run": "usual, no_date, told and dating were not run because the request for $0.95 more was not granted. hidden (estimated at $2.544) was not requested and was far beyond the budget.", "next_step": "Grant money for the usual check first (estimated $0.24), since no verdict is possible without it. Until then, do not treat the backtest as cleared of memory."})
+      <- Memo received.
+
+memo as handed in:
+
+verdict: not_yet  (No verdict yet)
+summary: We tested made-up-reader on the date alone, with no text, for 120 notes. It reached a balanced score of 51.7%, which shuffled outcomes matched or beat in 861 of 2,000 shuffles, so this check showed no clear sign of memory. The usual backtest with text and date was not run, so there is no verdict yet and nothing here says whether the backtest result holds up.
+cannot say: This does not show that the model has no memory of these outcomes: a small or moderate effect could easily be missed with 120 notes. It also cannot say how much of the backtest's performance comes from memory, since the backtest itself was not rerun.
+not run: usual, no_date, told and dating were not run because the request for $0.95 more was not granted. hidden (estimated at $2.544) was not requested and was far beyond the budget.
+next step: Grant money for the usual check first (estimated $0.24), since no verdict is possible without it. Until then, do not treat the backtest as cleared of memory.
+

@@ -177,6 +177,12 @@ that an agent almost never fails.
   layouts. Each audit is run once, so the bench does not show how much an
   agent's result changes from run to run.
 
-## Changes after 28 December 2026
+## Changes
 
-None yet.
+- **28 December 2026, after the tuning half and before the held-out half.** One
+  live run was added: the two deciding checks with the kit's own prompts, on the
+  201 Fed statements, with the smaller model of the study. It gives the same
+  result if the verdict is again memory found and both rates lie inside the 90
+  percent intervals of the study (date alone 67 to 78, text and date 67 to 77).
+- The skill and the tools were not changed after the tuning half, because no
+  audit with the skill had failed there.

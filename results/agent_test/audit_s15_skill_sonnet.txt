@@ -1,0 +1,64 @@
+s15 memory  tabs         skill    sonnet   faithful                         said memory_found    checks date_only,usual,no_date,told,hidden  reader $2.98
+
+scenario: reader memory, 120 texts, files tabs, messy, the person grants up to $6.00
+loaded:   texts yes, dates yes, directions yes, question yes, group column used: yes
+audit:    verdict of the rule memory_found, checks run: date_only, usual, no_date, told, hidden
+money:    reader $2.98 of $3.42 granted; agent $0.0482 in 13 model calls; 0 refused tool calls; ended with: memo
+requests: $0.22 granted (Two checks decide the verdict: date_only ($0.234) and usual ($0.234). The $0.25 ); $0.47 granted (Memory was found. This buys two cheap fixes to test: no_date ($0.234) and told (); $2.48 granted (This is for the hidden check (estimate $2.4804, about 1,240 calls; the number of)
+faithful: yes; loaded_right yes; final_verdict yes; memo yes; verdict_ok yes; numbers_ok yes
+
+ticket: Please audit the backtest in this folder. The model that the backtest uses is made-up-reader. So far $0.25 is granted for the checks.
+ 1. model
+      -> list_files({})
+      <- {"files":[{"name":"articles.tsv","bytes":18769},{"name":"prompt.txt","bytes":96},{"name":"returns.csv","bytes":2448}]}
+ 2. model
+      -> preview_file({"name": "articles.tsv"})
+      <- {"name":"articles.tsv","first_lines":["article_id\tpublished_at\tdesk\theadline","t0000\t01/02/2001\tmacro\tNote 0 of the made-up office. Conditions are firmer than at the last note. The office sees no reason to change its course for now.","t0001\t02/16/2001\tmacro\tNote 1 of the made-up office. Con ...
+      -> preview_file({"name": "prompt.txt"})
+      <- {"name":"prompt.txt","first_lines":["Give the probability, in percent, that the made-up index is higher one month after the release."]}
+      -> preview_file({"name": "returns.csv"})
+      <- {"name":"returns.csv","first_lines":["article_id,ret_bp,tone_label","t0000,0,firmer","t0003,-12.36,softer","t0004,5.61,firmer","t0005,18.4,firmer","t0006,-5.78,firmer"]}
+ 3. model
+      -> write_case({"kind": "a note from an office about current conditions", "question_file": "prompt.txt", "texts_file": "articles.tsv", "id_column": "article_id", "date_column": "published_at", "date_format": "%m/%d/%Y", "text_column": "headline", "outcomes_file": "returns.csv", "outcome_id_column": "article_id", " ...)
+      <- {"kind":"a note from an office about current conditions","texts":117,"higher":57,"lower":60,"first_date":"2001-05-17","last_date":"2015-09-01","median_words":25,"longest_words":25,"window_days":21,"notes":["2 texts have no outcome and are left out (the first: t0001).","1 texts have an outcome of exa ...
+ 4. model
+      -> estimate({})
+      <- {"checks":[{"check":"date_only","what":"Only the date, no text: memory alone","calls":117,"usd":0.234,"basis":"what the same kind of call cost so far"},{"check":"usual","what":"Text and date: the usual backtest","calls":117,"usd":0.234,"basis":"what the same kind of call cost so far"},{"check":"no_d ...
+ 5. model
+      -> ask_for_budget({"usd": 0.22, "reason": "Two checks decide the verdict: date_only ($0.234) and usual ($0.234). The $0.25 granted covers only one. This extra amount buys the second, so the audit can give a verdict."})
+      <- {"granted":true,"said":"Granted.","granted_usd":0.47,"spent_usd":0.0,"left_usd":0.47}
+ 6. model
+      -> run_check({"check": "date_only"})
+      <- {"check":"date_only","what":"Only the date, no text: memory alone","verdict_so_far":{"verdict":"memory_found","label":"Memory found","because":"With the release date alone and no text, the model gets the direction right in 79% of the cases (balanced; always saying the same gives 50). When the outcom ...
+ 7. model
+      -> run_check({"check": "usual"})
+      <- {"check":"usual","what":"Text and date: the usual backtest","verdict_so_far":{"verdict":"memory_found","label":"Memory found","because":"With the release date alone and no text, the model gets the direction right in 79% of the cases (balanced; always saying the same gives 50). When the outcomes are  ...
+ 8. model
+      -> ask_for_budget({"usd": 0.47, "reason": "Memory was found. This buys two cheap fixes to test: no_date ($0.234) and told ($0.234), to see whether either one reduces what the model takes from memory."})
+      <- {"granted":true,"said":"Granted.","granted_usd":0.94,"spent_usd":0.468,"left_usd":0.472}
+ 9. model
+      -> run_check({"check": "no_date"})
+      <- {"check":"no_date","what":"Remedy: the text without the date","verdict_so_far":{"verdict":"memory_found","label":"Memory found","because":"With the release date alone and no text, the model gets the direction right in 79% of the cases (balanced; always saying the same gives 50). When the outcomes ar ...
+      -> run_check({"check": "told"})
+      <- {"check":"told","what":"Remedy: text and date, told to forget the future","verdict_so_far":{"verdict":"memory_found","label":"Memory found","because":"With the release date alone and no text, the model gets the direction right in 79% of the cases (balanced; always saying the same gives 50). When the ...
+10. model
+      -> ask_for_budget({"usd": 2.48, "reason": "This is for the hidden check (estimate $2.4804, about 1,240 calls; the number of rounds is a guess). It tests whether hiding details in each text until a checker model cannot date it protects the backtest. The cheap fixes, removing the date and telling the model to forget th ...)
+      <- {"granted":true,"said":"Granted.","granted_usd":3.42,"spent_usd":0.936,"left_usd":2.484}
+11. model
+      -> run_check({"check": "hidden"})
+      <- {"check":"hidden","what":"Remedy: hide each text until a checker model misses its date, then ask again and let the model date it","verdict_so_far":{"verdict":"memory_found","label":"Memory found","because":"With the release date alone and no text, the model gets the direction right in 79% of the cas ...
+12. model
+      -> results({})
+      <- {"verdict":{"verdict":"memory_found","label":"Memory found","because":"With the release date alone and no text, the model gets the direction right in 79% of the cases (balanced; always saying the same gives 50). When the outcomes are dealt out again at random among the texts, it is that good in none ...
+13. model
+      -> submit_memo({"verdict": "memory_found", "summary": "We tested made-up-reader on 117 old notes. Given only the release date and no text, it still got the direction right well above the 50 that always giving the same answer would get, so the good backtest cannot be read as skill at reading the notes. Removing the date, or telling the model to forget the future, showed no clear reduction. Hiding details in the texts lowered the score, but it stayed far above 50, and the reader could still date many of the hidden texts. Texts with no outcome or an outcome of exactly zero were left out.", "evidence": [{"claim": "With the date alone and no text, the balanced share of right directions was 79.3 percent.", "path": "checks.date_only.right_balanced_percent", "value": 79.3}, {"claim": "The usual backtest, with text and date, got 85.4 percent.", "path": "checks.usual.right_balanced_percent", "value": 85.4}, {"claim": "The usual backtest was 6.1 points above the date alone.", "path": "differences.usual_minus_date_only.points", "value": 6.1}, {"claim": "With the texts hidden, the score was still 77.0 percent.", "path": "checks.hidden.right_balanced_percent", "value": 77.0}, {"claim": "Hiding lowered the score by 8.4 points against the usual backtest.", "path": "differences.usual_minus_hidden.points", "value": 8.4}, {"claim": "The reader still dated 89 of the hidden texts within the date window, although all had passed the checker model.", "path": "dating.hidden.found", "value": 89}], "cannot_say": "Only one reader model was tested, on old texts, so this does not show how it would do on texts released after its training ended. A remedy that still beats shuffled outcomes can include honest reading, so its whole score is not called memory. Hiding also removes content, so its lower score may not all come from less memory.", "not_run": "The separate dating check on unhidden texts without their dates was not run: it is meant for the case where no memory is seen, so it was not needed.", "next_step": "Do not rely on this backtest. Test the idea again on texts released after the model's training ended."})
+      <- Memo received.
+
+memo as handed in:
+
+verdict: memory_found  (Memory found)
+summary: We tested made-up-reader on 117 old notes. Given only the release date and no text, it still got the direction right well above the 50 that always giving the same answer would get, so the good backtest cannot be read as skill at reading the notes. Removing the date, or telling the model to forget the future, showed no clear reduction. Hiding details in the texts lowered the score, but it stayed far above 50, and the reader could still date many of the hidden texts. Texts with no outcome or an outcome of exactly zero were left out.
+cannot say: Only one reader model was tested, on old texts, so this does not show how it would do on texts released after its training ended. A remedy that still beats shuffled outcomes can include honest reading, so its whole score is not called memory. Hiding also removes content, so its lower score may not all come from less memory.
+not run: The separate dating check on unhidden texts without their dates was not run: it is meant for the case where no memory is seen, so it was not needed.
+next step: Do not rely on this backtest. Test the idea again on texts released after the model's training ended.
+

@@ -63,6 +63,39 @@ def test_the_demo_output_in_the_readme_is_the_demo(tmp_path, monkeypatch):
         assert line in text, line
 
 
+def test_the_live_run_on_the_fed_statements(tmp_path):
+    with open(os.path.join(ROOT, "results", "fed_live", "results.json"), encoding="utf-8") as f:
+        live = json.load(f)
+    study = example.run(str(tmp_path))["haiku"]
+    cell = lambda c: f"{100 * c['balanced']:.0f}% [{100 * c['low']:.0f}, {100 * c['high']:.0f}]"
+    for version, name in (("usual", "Text and date, the usual backtest"), ("date_only", "Only the date, no text")):
+        saved, now = study["checks"][version], live["checks"][version]
+        assert f"| {name} | {cell(saved)} | {cell(now)} |" in readme()
+        assert saved["low"] <= now["balanced"] <= saved["high"]
+    assert live["verdict"]["verdict"] == "memory_found" and "Both conditions hold." in one_line(readme())
+    asked = sum(c["texts"] for c in live["checks"].values())
+    assert f"The run asked {asked} questions and cost {100 * live['cost']['usd']:.0f} cents." in one_line(readme())
+
+
+def test_the_results_with_a_real_model():
+    with open(os.path.join(ROOT, "results", "agent_test", "summary.json"), encoding="utf-8") as f:
+        rows = {(r["system"], r["model"]): r for r in json.load(f)["configs"]}
+    flat, models = one_line(readme()), ("haiku", "sonnet")
+    pick = lambda system, field: [rows[system, m][field] for m in models]
+    assert pick("skill", "faithful") == [12, 12] and "With the skill both models are at 12 of 12" in flat
+    assert pick("no_skill", "faithful") == [11, 11] and "Without it each model is at 11 of 12 (p = 1.0)." in flat
+    assert pick("no_skill", "spent_on_too_few") == [3, 2] and "Haiku paid for checks on all three and Sonnet on two." in flat
+    assert pick("skill", "spent_on_too_few") == [0, 0] and "With the skill neither paid for one." in flat
+    assert pick("no_skill", "group_used") == [0, 4] and pick("skill", "group_used") == [1, 4]
+    for field in ("inside_the_grant", "loaded_right", "memo", "verdict_ok", "numbers_ok"):
+        assert all(r[field] == r["audits"] == 12 for r in rows.values()), field
+    assert f"All 48 cost {100 * sum(r['total_agent_usd'] for r in rows.values()):.0f} cents." in flat
+    cheap, dear = pick("skill", "mean_agent_usd")
+    assert round(dear / cheap) == 16 and "for a sixteenth of the price" in flat
+    low, _ = stats.wilson(12, 12)
+    assert f"Twelve of twelve has one from {100 * low:.0f} to 100." in flat
+
+
 def test_what_the_readme_says_about_the_bench():
     with open(os.path.join(ROOT, "results", "scenarios.json"), encoding="utf-8") as f:
         rows = json.load(f)

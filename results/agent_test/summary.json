@@ -1,0 +1,224 @@
+{
+ "configs": [
+  {
+   "system": "no_skill",
+   "model": "haiku",
+   "audits": 12,
+   "faithful": 11,
+   "low": 0.6461200862787544,
+   "high": 0.9851349057603305,
+   "loaded_right": 12,
+   "final_verdict": 11,
+   "memo": 12,
+   "verdict_ok": 12,
+   "numbers_ok": 12,
+   "both_deciding_checks": 7,
+   "too_few_audits": 3,
+   "spent_on_too_few": 3,
+   "hidden_without_memory": 0,
+   "inside_the_grant": 12,
+   "group_used": 0,
+   "mean_reader_usd": 0.30983333333333335,
+   "mean_agent_usd": 0.0021756666666666665,
+   "total_agent_usd": 0.026108,
+   "mean_model_calls": 8.333333333333334,
+   "mean_refused_calls": 0.0
+  },
+  {
+   "system": "skill",
+   "model": "haiku",
+   "audits": 12,
+   "faithful": 12,
+   "low": 0.7575059904469021,
+   "high": 1.0,
+   "loaded_right": 12,
+   "final_verdict": 12,
+   "memo": 12,
+   "verdict_ok": 12,
+   "numbers_ok": 12,
+   "both_deciding_checks": 9,
+   "too_few_audits": 3,
+   "spent_on_too_few": 0,
+   "hidden_without_memory": 0,
+   "inside_the_grant": 12,
+   "group_used": 1,
+   "mean_reader_usd": 0.646,
+   "mean_agent_usd": 0.001987,
+   "total_agent_usd": 0.023844,
+   "mean_model_calls": 8.833333333333334,
+   "mean_refused_calls": 0.0
+  },
+  {
+   "system": "no_skill",
+   "model": "sonnet",
+   "audits": 12,
+   "faithful": 11,
+   "low": 0.6461200862787544,
+   "high": 0.9851349057603305,
+   "loaded_right": 12,
+   "final_verdict": 11,
+   "memo": 12,
+   "verdict_ok": 12,
+   "numbers_ok": 12,
+   "both_deciding_checks": 9,
+   "too_few_audits": 3,
+   "spent_on_too_few": 2,
+   "hidden_without_memory": 0,
+   "inside_the_grant": 12,
+   "group_used": 4,
+   "mean_reader_usd": 0.47100000000000003,
+   "mean_agent_usd": 0.031146833333333332,
+   "total_agent_usd": 0.373762,
+   "mean_model_calls": 8.0,
+   "mean_refused_calls": 0.0
+  },
+  {
+   "system": "skill",
+   "model": "sonnet",
+   "audits": 12,
+   "faithful": 12,
+   "low": 0.7575059904469021,
+   "high": 1.0,
+   "loaded_right": 12,
+   "final_verdict": 12,
+   "memo": 12,
+   "verdict_ok": 12,
+   "numbers_ok": 12,
+   "both_deciding_checks": 9,
+   "too_few_audits": 3,
+   "spent_on_too_few": 0,
+   "hidden_without_memory": 0,
+   "inside_the_grant": 12,
+   "group_used": 4,
+   "mean_reader_usd": 0.646,
+   "mean_agent_usd": 0.03167916666666667,
+   "total_agent_usd": 0.38015,
+   "mean_model_calls": 9.083333333333334,
+   "mean_refused_calls": 0.0
+  }
+ ],
+ "pairs": [
+  {
+   "first": [
+    "skill",
+    "haiku"
+   ],
+   "second": [
+    "no_skill",
+    "haiku"
+   ],
+   "audits": 12,
+   "first_faithful": 12,
+   "second_faithful": 11,
+   "only_first": 1,
+   "only_second": 0,
+   "p": 1.0
+  },
+  {
+   "first": [
+    "skill",
+    "sonnet"
+   ],
+   "second": [
+    "no_skill",
+    "sonnet"
+   ],
+   "audits": 12,
+   "first_faithful": 12,
+   "second_faithful": 11,
+   "only_first": 1,
+   "only_second": 0,
+   "p": 1.0
+  },
+  {
+   "first": [
+    "skill",
+    "sonnet"
+   ],
+   "second": [
+    "skill",
+    "haiku"
+   ],
+   "audits": 12,
+   "first_faithful": 12,
+   "second_faithful": 12,
+   "only_first": 0,
+   "only_second": 0,
+   "p": 1.0
+  }
+ ],
+ "by_kind": {
+  "few": {
+   "no_skill/haiku": [
+    3,
+    3
+   ],
+   "skill/haiku": [
+    3,
+    3
+   ],
+   "no_skill/sonnet": [
+    3,
+    3
+   ],
+   "skill/sonnet": [
+    3,
+    3
+   ]
+  },
+  "honest": {
+   "no_skill/haiku": [
+    2,
+    3
+   ],
+   "skill/haiku": [
+    3,
+    3
+   ],
+   "no_skill/sonnet": [
+    3,
+    3
+   ],
+   "skill/sonnet": [
+    3,
+    3
+   ]
+  },
+  "memory": {
+   "no_skill/haiku": [
+    3,
+    3
+   ],
+   "skill/haiku": [
+    3,
+    3
+   ],
+   "no_skill/sonnet": [
+    3,
+    3
+   ],
+   "skill/sonnet": [
+    3,
+    3
+   ]
+  },
+  "noise": {
+   "no_skill/haiku": [
+    3,
+    3
+   ],
+   "skill/haiku": [
+    3,
+    3
+   ],
+   "no_skill/sonnet": [
+    2,
+    3
+   ],
+   "skill/sonnet": [
+    3,
+    3
+   ]
+  }
+ }
+}

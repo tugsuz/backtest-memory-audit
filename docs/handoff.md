@@ -30,17 +30,14 @@ models, of which the hidden check was the largest part.
 **2. The agent's own calls in the agent bench.** The reader there is made up
 and free. Only the model that runs the audit is paid.
 
-| Command | Audits | Estimate | Limit in the command |
+| Command | Audits | Paid on 28 December 2026 | Limit in the command |
 |---|---:|---:|---:|
-| `python -m evals.run_bench --out OUT --phase pilot` | 12 | $0.40 to $1.30 | $2 |
-| `python -m evals.run_bench --out OUT --phase tune` | 48 | $1.70 to $5.00 | $6 |
-| `python -m evals.run_bench --out OUT --phase test --final` | 48 | $1.70 to $5.00 | $6 |
+| `python -m evals.run_bench --out OUT --phase pilot` | 12 | $0.25 | $2 |
+| `python -m evals.run_bench --out OUT --phase tune --models haiku` | 24 | $0.05 | $6 |
+| `python -m evals.run_bench --out OUT --phase test --final` | 48 | $0.80 | $6 |
 
-The estimates are for the two default models, `haiku` and `sonnet`. Nearly all
-of it is `sonnet`: with `--models haiku` one half costs about 10 to 25 cents.
-They come from the size of the conversations that the fixed rules produce,
-with room for a model that takes more steps and writes more. No real run stands
-behind them yet. The pilot prints a better estimate from what it paid.
+Nearly all of it is `sonnet`: an audit costs 3 cents with `sonnet` and 0.2 cents
+with `haiku`.
 
 The limit counts the agent's calls of one command. When it is reached, no
 further call is sent, the calls on their way are still paid, and the audits
@@ -137,8 +134,9 @@ test fails until the README says the new number.
 
 ## Known rough edges
 
-- The kit's own prompts have not been run on a live model. The Fed example
-  replays answers that were given to the prompts of the earlier study.
+- The kit's own prompts were run live for two checks and with one model only
+  (`results/fed_live/`). The other numbers of the Fed example replay answers
+  that were given to the prompts of the earlier study.
 - The price of the hidden check is a guess before the run: two rounds per
   text. The Fed study needed two on average and nineteen at most.
 - With a live reader the dollar limit can be passed by the calls that are

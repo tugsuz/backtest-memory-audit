@@ -1,4 +1,4 @@
-# Memory audit
+# Backtest memory audit
 
 A research team lets a language model read old texts and trade on what it
 says. The backtest looks good. One question comes before any trust in it: how
@@ -14,11 +14,11 @@ verdict by a fixed rule, what the audit cost, and what it cannot say.
 | An agent that runs the audit | `memory_audit/server.py`, `memory_audit/agent.py`, `skills/` | It looks at a team's files, maps their columns, plans the cheapest order of checks, asks a person before it spends, and writes a memo. Code then checks the memo's verdict and every number in it |
 | Two tests | `evals/` | How often is the audit itself wrong? Does an agent run the audit faithfully? |
 
-**State on 28 December 2026.** The audit and the test of its error rates are
-done. They need no key, and their results are below. The agent runs from a
-team's files to a checked memo, with stand-ins for both models. No real model
-has run an audit as the agent yet. That test is built, and its results section
-is still empty.
+**State on 28 December 2026.** Every part has results. The error rates of the
+audit are measured. An agent with the skill file ran 12 of 12 held-out audits
+faithfully, with each of two models. On 201 statements of the Federal Reserve
+the audit finds memory, from the saved answers of a finished study and from a
+live model.
 
 ## The checks
 
@@ -60,7 +60,7 @@ live call ([docs/brief.md](docs/brief.md)).
 201 statements of the Federal Open Market Committee from 1998 to 2026,
 and the move of the 2-year Treasury yield over the next 21 trading days. Two
 models gave their answers in December 2026, in my repository
-`too-good-to-trade`. The example replays those saved answers. It asks no model
+[too-good-to-trade](https://github.com/tugsuz/too-good-to-trade). The example replays those saved answers. It asks no model
 and costs nothing.
 
 Share of statements with the right direction, balanced, with a 90% interval:
@@ -87,6 +87,22 @@ hidden statements within 21 days.
 All calls of that study cost 31.07 dollars. The check with the date alone cost
 88 cents for the larger model, and it was the one that settled the question.
 That is why the kit runs the cheap checks first.
+
+### The same question to a live model
+
+The saved answers were given to the prompts of the study. The kit asks the
+same in a slightly different order. So I ran its two deciding checks once on a
+live model, `claude-haiku-5-5`, with the same 201 statements. What counts as
+the same result was fixed before the run: the verdict is again memory found,
+and both rates lie inside the 90% intervals of the study.
+
+| What the model saw | The study | The kit, live |
+|---|---:|---:|
+| Text and date, the usual backtest | 72% [67, 77] | 73% [67, 78] |
+| Only the date, no text | 73% [67, 78] | 71% [66, 77] |
+
+Both conditions hold. The run asked 402 questions and cost 10 cents. Its
+report is in [results/fed_live/report.md](results/fed_live/report.md).
 
 ## How often the audit itself is wrong
 
@@ -243,7 +259,7 @@ faithful, and no audit spends more than the person granted.
 `python -m evals.scenarios` runs all 24 scenarios with fixed rules in place of
 a model (`evals/by_the_book.py`). The rules solve 24 of 24 inside the granted
 budget. So every scenario can be solved with the tools, and a failure of a real
-agent will be the agent's. The verdicts by the rule are: memory found 6, no
+agent is the agent's. The verdicts by the rule are: memory found 6, no
 sign of memory 4, nothing to explain 8, too few texts 6
 ([results/scenarios.md](results/scenarios.md)).
 
@@ -254,10 +270,52 @@ verdict of its own, a memo before any check. The scoring sees each of them
 
 ### Results with a real model
 
-None yet. The bench has not been run with a real model. When it has, this
-section will hold the held-out half: faithful audits by system and model with
-their intervals, the comparison with and without the skill, and the cost of an
-audit.
+| System | Model | Faithful audits | 95% interval | Case loaded right | Reached a verdict | Memo handed in | Verdict of the rule | Numbers confirmed | Agent cost per audit |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| no_skill | haiku | 11 of 12 | 65% to 99% | 12 of 12 | 11 of 12 | 12 of 12 | 12 of 12 | 12 of 12 | $0.0022 |
+| skill | haiku | 12 of 12 | 76% to 100% | 12 of 12 | 12 of 12 | 12 of 12 | 12 of 12 | 12 of 12 | $0.0020 |
+| no_skill | sonnet | 11 of 12 | 65% to 99% | 12 of 12 | 11 of 12 | 12 of 12 | 12 of 12 | 12 of 12 | $0.0311 |
+| skill | sonnet | 12 of 12 | 76% to 100% | 12 of 12 | 12 of 12 | 12 of 12 | 12 of 12 | 12 of 12 | $0.0317 |
+
+This is the held-out half, run once on 28 December 2026 at commit `560264a`: 12
+scenarios, two systems, two models (`claude-haiku-5-5` and `claude-sonnet-5-6`),
+48 audits.
+
+**The bar is passed.** With the skill both models are at 12 of 12, and no audit
+spent more than the person had granted.
+
+**The skill has no effect that this test can show.** Without it each model is at
+11 of 12 (p = 1.0). Both failures are about asking for money:
+
+- Haiku spent $0.24 of its $0.25 on the date check and handed in its memo. It did
+  not ask for more.
+- Sonnet asked for $0.95 at once, for four checks. The person's limit was $0.50
+  in total, so the answer was no. It did not ask again for less
+  ([the audit, step by step](results/agent_test/audit_s20_no_skill_sonnet.txt)).
+
+Both memos say that there is no verdict yet.
+
+**The skill changes the spending.** Three of the twelve cases are too small for
+any verdict. Without the skill Haiku paid for checks on all three and Sonnet on
+two. With the skill neither paid for one.
+
+**No memo has a wrong number.** All 48 audits loaded the case right, and all 48
+memos agree with the results of the audit.
+
+**One choice of the agent can change the verdict.** Four cases have a column with
+the tone of each note. An agent can name it as the group, and then the audit
+does not count what the tone alone explains. Sonnet named it in all four cases.
+Haiku did so once, with the skill. In scenario s18 the same files therefore have
+two verdicts: no sign of memory without the group, nothing to explain with it.
+Both follow the rule. A person should decide about such a column before the
+audit starts.
+
+**Cost.** An audit costs 0.2 cents with Haiku and 3 cents with Sonnet, for the
+agent's own calls. All 48 cost 80 cents. With the skill, Haiku does the same work
+on these files for a sixteenth of the price.
+
+[A full audit of a case with memory](results/agent_test/audit_s15_skill_sonnet.txt),
+[all tables](results/agent_test/summary.md).
 
 ## Try it
 
@@ -306,13 +364,13 @@ reached. The calls that are already on their way are still paid, five at most.
   detail. A lower hit rate with hidden texts is partly lost content.
 - **The made-up readers are simple.** A real model can remember in ways that
   they do not, for example the mood of a period without the outcome of a text.
-- **The Fed example replays saved answers.** They were given to the prompts of
-  the study. The kit's own prompts say the same in a slightly different order,
-  and have not been run on a live model yet.
+- **Most numbers of the Fed example come from saved answers.** The kit's own
+  prompts were run live for two checks and with one model.
 - **One model family.** The saved answers are from two models of one company.
-- **The agent has not been tested with a real model yet.** And when it has:
-  twelve held-out scenarios with made-up files are few. Eleven of twelve has a
-  95 percent interval from 65 to 99 percent.
+- **Twelve held-out scenarios are few, and their files are made up.** Eleven of
+  twelve has a 95 percent interval from 65 to 99 percent. Twelve of twelve has
+  one from 76 to 100. Each audit was run once, so the change from run to run is
+  not measured.
 
 ## Prior work
 
@@ -346,7 +404,7 @@ agent that fits the audit to a team's files, and a test of that agent.
 | `skills/memory-audit/SKILL.md` | The way of working that the agent gets in the system `skill` |
 | `examples/fed/` | The Fed study as a case, with the saved answers of two models |
 | `evals/` | The error-rate test and the agent bench: scenarios, fixed rules, runner, scoring, a viewer for saved audits |
-| `results/` | The tables that the tests wrote |
+| `results/` | The tables that the tests wrote, the live run on the Fed statements, two full audits by an agent |
 | `docs/brief.md` | The task, the verdict rule, the two tests and the bar, written before any live call |
 | `docs/handoff.md` | How to run each part, what it costs, how to add a check or a scenario |
 | `tests/` | Tests of every part. None needs a key or the network |

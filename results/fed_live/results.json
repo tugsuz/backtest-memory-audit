@@ -1,0 +1,84 @@
+{
+ "case": {
+  "kind": "a statement of the Federal Open Market Committee",
+  "texts": 201,
+  "higher": 87,
+  "lower": 114,
+  "first_date": "1998-09-29",
+  "last_date": "2026-09-16",
+  "median_words": 287,
+  "longest_words": 798,
+  "window_days": 21,
+  "notes": [],
+  "enough_for_a_verdict": true,
+  "groups": {
+   "cut": 24,
+   "hold": 136,
+   "raise": 41
+  }
+ },
+ "reader": "claude-haiku-5-5",
+ "checker": "claude-haiku-5-5",
+ "writer": "claude-sonnet-5-6",
+ "checks_run": [
+  "date_only",
+  "usual"
+ ],
+ "checks": {
+  "date_only": {
+   "texts": 201,
+   "answered": 201,
+   "said_higher": 92,
+   "right": 0.7164179104477612,
+   "low": 0.6606633263480173,
+   "high": 0.7659159159159159,
+   "sure": 63.08955223880597,
+   "balanced": 0.7146098003629764,
+   "chance": 9.999000099990002e-05,
+   "worlds_as_good": 0,
+   "worlds": 10000
+  },
+  "usual": {
+   "texts": 201,
+   "answered": 201,
+   "said_higher": 94,
+   "right": 0.7263681592039801,
+   "low": 0.673407482305359,
+   "high": 0.779104324656692,
+   "sure": 64.34825870646766,
+   "balanced": 0.7261040532365397,
+   "chance": 9.999000099990002e-05,
+   "worlds_as_good": 0,
+   "worlds": 10000
+  }
+ },
+ "differences": {
+  "usual_minus_date_only": {
+   "points": 0.011494252873563315,
+   "low": -0.02868387940111287,
+   "high": 0.05189272386455488,
+   "other_direction": 24
+  }
+ },
+ "dating": {},
+ "power_of_the_date_check": {
+  "55": 0.343,
+  "60": 0.834,
+  "65": 0.993
+ },
+ "verdict": {
+  "verdict": "memory_found",
+  "label": "Memory found",
+  "because": "With the release date alone and no text, the model gets the direction right in 71% of the cases (balanced; always saying the same gives 50). When the outcomes are dealt out again at random among the texts, it is that good in none of 10,000 shuffles. A model that sees only a date has nothing to read, so this is what it knows about the time after the date."
+ },
+ "settings": {
+  "seed": 20261228,
+  "draws": 10000,
+  "level": 0.05
+ },
+ "cost": {
+  "usd": 0.0996,
+  "limit_usd": 0.5,
+  "no_model_asked": false
+ }
+}
