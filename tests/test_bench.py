@@ -98,6 +98,7 @@ def test_a_run_saves_each_audit_once_and_goes_on_where_it_stopped(tmp_path, caps
     chosen = run_bench.pick(list(SCENARIOS.values()), "pilot")
     go = lambda: asyncio.run(run_bench.run(str(tmp_path), "pilot", make_caller, chosen, ["no_skill", "skill"], ["scripted"], 1.0, say=said.append))
     assert go() is None and len(made) == 6 and len(said) == 6
+    assert os.listdir(tmp_path) == ["pilot"]                                   # the made-up files of the audits are not kept beside the records
     names = sorted(os.listdir(tmp_path / "pilot" / "records"))
     assert names[0] == "s02__no_skill__scripted.json" and len(names) == 6
     saved = json.load(open(tmp_path / "pilot" / "records" / names[0]))

@@ -17,6 +17,7 @@ import json
 import os
 import shutil
 import subprocess
+import tempfile
 import threading
 
 from evals import scenarios as bench
@@ -81,10 +82,13 @@ async def run(out, phase, make_caller, chosen, systems, models, budget_usd, para
     """Run every missing (scenario, system, model) of the phase. Returns the reason for an early stop, or None.
 
     make_caller(scenario, system, model) returns the function that asks the agent's model. It is called once per audit.
+    The made-up files of the audits go into `work`, or into a temporary folder that is removed at the end.
     """
+    if work is None:
+        with tempfile.TemporaryDirectory(prefix="memory-audit-bench-") as folder:
+            return await run(out, phase, make_caller, chosen, systems, models, budget_usd, parallel, folder, say, settings)
     records_dir = os.path.join(out, phase, "records")
     os.makedirs(records_dir, exist_ok=True)
-    work = work or os.path.join(out, "work")
     gate, spent, lock, stop = asyncio.Semaphore(parallel), [0.0], threading.Lock(), {"reason": None}
     commit, changed = git_state()
 

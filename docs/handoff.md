@@ -80,8 +80,8 @@ a commit.
    writes `summary.md` and `summary.json`.
 
 Each audit is one file in `OUT/<phase>/records/`. A file that exists is not run
-again, so a stopped command goes on with the same command. The work folders of
-the audits are in `OUT/work/` and are rebuilt for every audit.
+again, so a stopped command goes on with the same command. The made-up files of
+the audits are written to a temporary folder and removed at the end.
 
 What a record holds: the scenario, the system and the model, every step
 (model answers, tool calls, tool answers), the memo, the check of the memo,
