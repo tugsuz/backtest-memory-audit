@@ -195,3 +195,34 @@ class Audit:
                            "mean_length": round(sum(r["length"] for r in rows) / len(rows), 3),
                            "mean_wording_left": round(sum(r["wording_left"] for r in rows) / len(rows), 4)}
         return out
+
+
+def summary(r):
+    """The results in the units a person reads: percent with one decimal, counts as they are.
+
+    This is what the tools show to an agent and what a memo may quote. A memo
+    names a number by its path here, for example checks.date_only.right_balanced_percent.
+    """
+    pc = lambda x: round(100 * x, 1)
+    out = {
+        "verdict": r["verdict"],
+        "case": {k: r["case"][k] for k in ("texts", "higher", "lower", "first_date", "last_date")},
+        "reader": r["reader"], "checks_run": r["checks_run"], "checks": {}, "differences": {}, "dating": {},
+        "cost": {"usd": r["cost"]["usd"], "limit_usd": r["cost"]["limit_usd"]},
+    }
+    for name, c in r["checks"].items():
+        out["checks"][name] = {"right_balanced_percent": pc(c["balanced"]), "interval_percent": [pc(c["low"]), pc(c["high"])],
+                               "shuffles_as_good": c["worlds_as_good"], "shuffles": c["worlds"],
+                               "answered": c["answered"], "says_it_is_sure_percent": round(c["sure"], 1)}
+    for name, d in r["differences"].items():
+        out["differences"][name] = {"points": pc(d["points"]), "interval_points": [pc(d["low"]), pc(d["high"])],
+                                    "texts_with_another_direction": d["other_direction"]}
+    for which, g in r["dating"].items():
+        out["dating"][which] = {k: g[k] for k in ("texts", "found", "right_year", "found_by_chance", "window_days")}
+    if r.get("hide"):
+        out["hide"] = {"texts": r["hide"]["texts"], "passed_the_checker": r["hide"]["passed_the_checker"],
+                       "one_round": r["hide"]["one_round"], "most_rounds": r["hide"]["most_rounds"],
+                       "mean_length_percent": pc(r["hide"]["mean_length"])}
+    if r["power_of_the_date_check"]:
+        out["power_of_the_date_check_percent"] = {k: pc(v) for k, v in r["power_of_the_date_check"].items()}
+    return out

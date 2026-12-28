@@ -117,41 +117,76 @@ def positions(higher, signal, memory, reading, rng):
     return np.where(date, 1.0, -1.0), np.where(usual, 1.0, -1.0)
 
 
-def write_case(folder, texts=120, higher=0.5, signal_right=0.5, groups=False, seed=0, days_apart=45):
+LAYOUTS = ("ready", "no_case_file", "semicolons", "tabs")
+
+
+def write_case(folder, texts=120, higher=0.5, signal_right=0.5, groups=False, seed=0, days_apart=45,
+               layout="ready", without_outcome=0, zero_outcomes=0):
     """Write a made-up case into a folder. Returns the signal of each text: {id: True for higher}.
 
     The outcome of a text is higher with the chance `higher`. The signal of a
     text agrees with its outcome with the chance `signal_right`; at 0.5 the
     texts say nothing about the outcomes.
+
+    `layout` decides how the files look, the way files from different teams do:
+
+        ready          texts.csv and outcomes.csv with plain column names, and a case.json
+        no_case_file   the same files, but nobody has written the case.json yet
+        semicolons     other file and column names, semicolons, dates as 31.12.2001, no case.json
+        tabs           a tab-separated file, dates as 12/31/2001, one more column, no case.json
+
+    `without_outcome` texts get no row in the outcomes file, and `zero_outcomes`
+    get an outcome of exactly zero. A loader has to leave both kinds out.
     """
     os.makedirs(folder, exist_ok=True)
     first = datetime.date(2001, 1, 2)
-    signal, rows, outs = {}, [], []
+    signal, rows = {}, []
     for i in range(texts):
         key = f"t{i:04d}"
         up = u(seed, key, "outcome") < higher
         signal[key] = up if u(seed, key, "signal") < signal_right else not up
         tone = "firmer" if signal[key] else "softer"
-        rows.append([key, (first + datetime.timedelta(days=i * days_apart)).isoformat(),
-                     f"Note {i} of the made-up office. Conditions are {tone} than at the last note. "
-                     f"The office sees no reason to change its course for now."])
         size = 1 + round(20 * u(seed, key, "size"), 2)
-        outs.append([key, size if up else -size, "firmer" if signal[key] else "softer"])
-    with open(os.path.join(folder, "texts.csv"), "w", newline="", encoding="utf-8") as f:
-        w = csv.writer(f)
-        w.writerow(["id", "date", "text"])
-        w.writerows(rows)
-    with open(os.path.join(folder, "outcomes.csv"), "w", newline="", encoding="utf-8") as f:
-        w = csv.writer(f)
-        w.writerow(["id", "move", "tone"])
-        w.writerows(outs)
-    with open(os.path.join(folder, "question.txt"), "w", encoding="utf-8") as f:
-        f.write("Give the probability, in percent, that the made-up index is higher one month after the release.\n")
-    spec = {"kind": "a note of a made-up office", "question": "question.txt",
-            "texts": {"file": "texts.csv", "id": "id", "date": "date", "text": "text"},
-            "outcomes": {"file": "outcomes.csv", "id": "id", "outcome": "move"}}
-    if groups:
-        spec["outcomes"]["group"] = "tone"
-    with open(os.path.join(folder, "case.json"), "w", encoding="utf-8") as f:
-        json.dump(spec, f, indent=1)
+        move = 0 if i < zero_outcomes else (size if up else -size)
+        rows.append({"id": key, "date": first + datetime.timedelta(days=i * days_apart),
+                     "text": f"Note {i} of the made-up office. Conditions are {tone} than at the last note. "
+                             f"The office sees no reason to change its course for now.",
+                     "move": move, "tone": tone, "has_outcome": not zero_outcomes <= i < zero_outcomes + without_outcome})
+    question = "Give the probability, in percent, that the made-up index is higher one month after the release.\n"
+
+    def table(name, header, lines, delimiter=","):
+        with open(os.path.join(folder, name), "w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f, delimiter=delimiter)
+            w.writerow(header)
+            w.writerows(lines)
+
+    def words(name, text):
+        with open(os.path.join(folder, name), "w", encoding="utf-8") as f:
+            f.write(text)
+
+    with_outcome = [r for r in rows if r["has_outcome"]]
+    if layout in ("ready", "no_case_file"):
+        table("texts.csv", ["id", "date", "text"], [[r["id"], r["date"].isoformat(), r["text"]] for r in rows])
+        table("outcomes.csv", ["id", "move", "tone"], [[r["id"], r["move"], r["tone"]] for r in with_outcome])
+        words("question.txt", question)
+        if layout == "ready":
+            spec = {"kind": "a note of a made-up office", "question": "question.txt",
+                    "texts": {"file": "texts.csv", "id": "id", "date": "date", "text": "text"},
+                    "outcomes": {"file": "outcomes.csv", "id": "id", "outcome": "move"}}
+            if groups:
+                spec["outcomes"]["group"] = "tone"
+            with open(os.path.join(folder, "case.json"), "w", encoding="utf-8") as f:
+                json.dump(spec, f, indent=1)
+    elif layout == "semicolons":
+        table("press_notes.csv", ["Ref", "Published", "Body"], [[r["id"], f"{r['date']:%d.%m.%Y}", r["text"]] for r in rows], ";")
+        table("index_moves.csv", ["Ref", "Change", "Tone"], [[r["id"], r["move"], r["tone"]] for r in with_outcome], ";")
+        words("our_question.txt", question)
+        words("readme.txt", "Files from the research team. press_notes.csv holds the notes, index_moves.csv what the index did in the month after each note.\n")
+    elif layout == "tabs":
+        table("articles.tsv", ["article_id", "published_at", "desk", "headline"],
+              [[r["id"], f"{r['date']:%m/%d/%Y}", "macro", r["text"]] for r in rows], "\t")
+        table("returns.csv", ["article_id", "ret_bp", "tone_label"], [[r["id"], r["move"], r["tone"]] for r in with_outcome])
+        words("prompt.txt", question)
+    else:
+        raise ValueError(f"There is no layout named {layout}. The layouts are: {', '.join(LAYOUTS)}.")
     return signal
