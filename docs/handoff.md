@@ -62,15 +62,16 @@ a commit.
 
     OUT="$HOME/memory-audit-runs"                # outside the repository
     python -m evals.run_bench --out "$OUT" --phase pilot
-    python -m evals.score_bench --records "$OUT/pilot/records" --list
+    python -m evals.show "$OUT/pilot/records"            # one line per audit
+    python -m evals.show "$OUT/pilot/records" --wrong    # the audits that are not faithful, step by step
 
 1. **Pilot.** Three tuning scenarios, both systems, both models. It shows
    whether the loop works with a real model, and what an audit costs.
 2. **Tune.** The twelve tuning scenarios. Read the audits that are not
-   faithful with `--list` and in the record files: every tool call and its
-   answer is saved there. Change `skills/memory-audit/SKILL.md`, not the
-   scoring. Run single scenarios again with `--only s03,s05` after deleting
-   their record files.
+   faithful with `python -m evals.show`: every tool call and its answer is
+   saved. Change `skills/memory-audit/SKILL.md`, not the scoring. Give every
+   round of tuning its own folder (`--out "$OUT/round2"`), so that old and new
+   runs do not mix. `--only s03,s05` runs single scenarios.
 3. **Test.** `--phase test --final`, once, from a clean commit. The runner
    refuses if files differ from the last commit, so that the results belong to
    one commit.

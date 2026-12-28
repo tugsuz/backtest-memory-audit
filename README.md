@@ -345,7 +345,7 @@ agent that fits the audit to a team's files, and a test of that agent.
 | `memory_audit/` | The audit (`case`, `ask`, `hide`, `readers`, `score`, `verdict`, `audit`, `report`), the tool server, the agent loop, the memo check, the made-up readers, the demo |
 | `skills/memory-audit/SKILL.md` | The way of working that the agent gets in the system `skill` |
 | `examples/fed/` | The Fed study as a case, with the saved answers of two models |
-| `evals/` | The error-rate test and the agent bench: scenarios, fixed rules, runner, scoring |
+| `evals/` | The error-rate test and the agent bench: scenarios, fixed rules, runner, scoring, a viewer for saved audits |
 | `results/` | The tables that the tests wrote |
 | `docs/brief.md` | The task, the verdict rule, the two tests and the bar, written before any live call |
 | `docs/handoff.md` | How to run each part, what it costs, how to add a check or a scenario |

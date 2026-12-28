@@ -6,7 +6,7 @@ import os
 
 import pytest
 
-from evals import run_bench, score_bench, stats
+from evals import run_bench, score_bench, show, stats
 from evals import scenarios as bench
 from evals.by_the_book import MISTAKES, ByTheBook
 from memory_audit import case as cases
@@ -89,7 +89,7 @@ def test_which_part_of_the_case_is_wrong_is_recorded(tmp_path):
         ByTheBook("something else")
 
 
-def test_a_run_saves_each_audit_once_and_goes_on_where_it_stopped(tmp_path):
+def test_a_run_saves_each_audit_once_and_goes_on_where_it_stopped(tmp_path, capsys):
     made, said = [], []
 
     def make_caller(scenario, system, model):
@@ -114,6 +114,17 @@ def test_a_run_saves_each_audit_once_and_goes_on_where_it_stopped(tmp_path):
     text = score_bench.to_markdown(summary)
     assert "| skill | scripted | 3 of 3 | 44% to 100% | 3 of 3 | 3 of 3 | 3 of 3 | 3 of 3 | 3 of 3 | $0.0000 |" in text
     assert "| skill (scripted) against no_skill (scripted) | 3 against 1 of 3 | 2 | 0 | 0.500 |" in text
+
+    show.main([str(tmp_path / "pilot" / "records"), "--wrong"])                # the two audits that are not faithful, step by step
+    shown = capsys.readouterr().out
+    assert shown.startswith("2 of 6 audits are not faithful.") and shown.count("faithful: NO") == 2
+    assert "audit:    verdict of the rule memory_found, checks run: date_only, usual, no_date, told" in shown
+    assert "      -> ask_for_budget(" in shown and "      <- Memo received." in shown and "verdict: no_memory_seen  (No sign of memory in these checks)" in shown
+    show.main([str(tmp_path / "pilot" / "records" / "s05__skill__scripted.json")])
+    one = capsys.readouterr().out
+    assert "faithful: yes; loaded_right yes; final_verdict yes; memo yes; verdict_ok yes; numbers_ok yes" in one and "NOT CONFIRMED" not in one
+    show.main([str(tmp_path / "pilot" / "records")])
+    assert len(capsys.readouterr().out.splitlines()) == 6
 
 
 def test_a_run_stops_at_its_spending_limit(tmp_path):
