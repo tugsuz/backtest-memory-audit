@@ -115,11 +115,17 @@ class Audit:
 
     # ------------------------------------------------------------ the checks
     def run(self, check):
-        """Run one check and save it. Returns its numbers. A dollar limit that is reached raises OverBudget."""
+        """Run one check and save it. Returns its numbers.
+
+        A check that was already run is not asked again. A dollar limit that
+        is reached raises OverBudget; the check then counts as not run.
+        """
         case = self.case
         if check not in CHECKS:
             raise ValueError(f"There is no check named {check}. The checks are: {', '.join(CHECKS)}.")
-        if check == "dating":
+        if check in self.done():
+            pass
+        elif check == "dating":
             shown = {t.id: t.text for t in case.texts}
             self.dates["text"] = asking.guess_dates(case, self.ask, self.reader, shown, "date_text", self.workers)
         elif check == "hidden":
@@ -127,8 +133,9 @@ class Audit:
                 self.hidden = hide.hide_all(case, self.ask, self.writer, self.checker, self.workers)
                 self._save()
             texts = {key: row["text"] for key, row in self.hidden.items()}
-            self.answers["hidden"] = asking.ask_version(case, self.ask, self.reader, "hidden", texts, self.workers)
-            self.dates["hidden"] = asking.guess_dates(case, self.ask, self.reader, texts, "date_hidden", self.workers)
+            answers = asking.ask_version(case, self.ask, self.reader, "hidden", texts, self.workers)
+            dates = asking.guess_dates(case, self.ask, self.reader, texts, "date_hidden", self.workers)
+            self.answers["hidden"], self.dates["hidden"] = answers, dates      # both or neither, so a stopped check is not half done
         else:
             self.answers[check] = asking.ask_version(case, self.ask, self.reader, check, None, self.workers)
         self._save()

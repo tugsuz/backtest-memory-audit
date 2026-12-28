@@ -34,9 +34,11 @@ def test_the_demo_runs_from_the_files_to_a_checked_memo(tmp_path):
     assert audit["checks_run"] == ["date_only", "usual", "no_date", "told"] and audit["loaded"] and audit["refused_calls"] == 1
     assert [r["granted"] for r in audit["requests"]] == [True, True, False] and audit["spent_usd"] <= audit["granted_usd"] <= demo.LIMIT
     text = "\n".join(lines)
-    assert "REFUSED: The case does not load with this mapping" in text and "the person: Not granted." in text
+    assert 'refused: The case does not load with this mapping. press_notes.csv, line 2: the date "02.01.2001"' in text and "the person: Not granted." in text
     assert "(checked)" in text and "NOT CONFIRMED" not in text and "hidden: the budget for it was not granted" in text
     assert (tmp_path / "demo" / "audit_out" / "report.md").read_text().startswith("# Memory audit: a press note of an office")
+    again, _ = demo.main(str(tmp_path / "demo"), say=lambda line: None)           # a second run in the same folder starts clean
+    assert again["audit"] == audit and again["memo"] == record["memo"]
 
 
 def test_a_wrong_number_or_verdict_is_recorded_not_hidden(tmp_path):

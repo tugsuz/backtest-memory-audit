@@ -13,6 +13,7 @@ nothing about how well a real model runs an audit.
 """
 import json
 import os
+import shutil
 import sys
 
 from memory_audit import agent, memo, report
@@ -90,6 +91,9 @@ def script():
 
 
 def main(folder="demo_out", say=print):
+    shutil.rmtree(os.path.join(folder, "audit_out"), ignore_errors=True)      # what an earlier run of the demo left in this folder
+    if os.path.exists(os.path.join(folder, "case.json")):
+        os.remove(os.path.join(folder, "case.json"))
     signal = write_case(folder, texts=120, layout="semicolons", seed=7)
     asked = []
 
@@ -108,7 +112,9 @@ def main(folder="demo_out", say=print):
     for step in record["steps"]:
         if step["type"] == "tool" and step["name"] != "submit_memo":
             arguments = ", ".join(f"{k}={v}" for k, v in (step["input"] or {}).items() if k in ("name", "check", "usd", "date_format", "checks"))
-            say(f"  {step['name']}({arguments})" + ("   REFUSED: " + step["output"][:150] if step["is_error"] else ""))
+            say(f"  {step['name']}({arguments})")
+            if step["is_error"]:
+                say(f"      refused: {step['output'][:300]}")
             if step["name"] == "ask_for_budget" and not step["is_error"]:
                 say(f"      the person: {json.loads(step['output'])['said']}")
     results = workspace.results()

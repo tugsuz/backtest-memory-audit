@@ -106,6 +106,8 @@ def test_an_audit_can_be_picked_up_again_and_old_numbers_do_not_move(made_up, tm
     assert second.done() == ["date_only"] and second.estimate("date_only")["basis"] == "already run"
     second.run("usual")
     assert second.results()["checks"]["date_only"] == before and len(reader.calls) == calls + 90
+    asked = reader.asked
+    assert second.run("date_only") == before and reader.asked == asked            # a check that was run is not asked again
     saved = json.load(open(os.path.join(str(tmp_path / "out"), "results.json")))
     assert saved["checks_run"] == ["date_only", "usual"] and saved["checks"]["date_only"] == before
     rows = open(os.path.join(str(tmp_path / "out"), "answers.csv")).read().splitlines()
