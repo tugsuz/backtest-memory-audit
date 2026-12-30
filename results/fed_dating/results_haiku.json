@@ -1,0 +1,55 @@
+{
+ "case": {
+  "kind": "a statement of the Federal Open Market Committee",
+  "texts": 201,
+  "higher": 87,
+  "lower": 114,
+  "first_date": "1998-09-29",
+  "last_date": "2026-09-16",
+  "median_words": 287,
+  "longest_words": 798,
+  "window_days": 21,
+  "notes": [],
+  "enough_for_a_verdict": true,
+  "groups": {
+   "cut": 24,
+   "hold": 136,
+   "raise": 41
+  }
+ },
+ "reader": "claude-haiku-5-5",
+ "checker": "claude-haiku-5-5",
+ "writer": "claude-sonnet-5-6",
+ "checks_run": [
+  "dating"
+ ],
+ "checks": {},
+ "differences": {},
+ "dating": {
+  "text": {
+   "texts": 201,
+   "guessed": 201,
+   "found": 118,
+   "right_year": 175,
+   "median_days": 0,
+   "window_days": 21,
+   "found_by_chance": 0.8
+  }
+ },
+ "power_of_the_date_check": null,
+ "verdict": {
+  "verdict": "not_yet",
+  "label": "No verdict yet",
+  "because": "The check with the date alone has not been run."
+ },
+ "settings": {
+  "seed": 20261228,
+  "draws": 10000,
+  "level": 0.05
+ },
+ "cost": {
+  "usd": 0.0844,
+  "limit_usd": 0.5,
+  "no_model_asked": false
+ }
+}

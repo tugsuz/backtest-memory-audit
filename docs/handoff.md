@@ -26,7 +26,9 @@ Two different things cost money. Keep them apart.
 `python -m memory_audit plan` prints the price of each check first and pays
 nothing. For the Fed study the calls were: date alone 88 cents for 201
 statements with the larger model, and 31.07 dollars for everything with two
-models, of which the hidden check was the largest part.
+models, of which the hidden check was the largest part. The check `dating` on
+the 201 statements cost 1.52 dollars with the larger model and 8 cents with
+the smaller one.
 
 **2. The agent's own calls in the agent bench.** The reader there is made up
 and free. Only the model that runs the audit is paid.
@@ -135,9 +137,11 @@ test fails until the README says the new number.
 
 ## Known rough edges
 
-- The kit's own prompts were run live for two checks and with one model only
-  (`results/fed_live/`). The other numbers of the Fed example replay answers
-  that were given to the prompts of the earlier study.
+- The kit's own prompts were run live for three checks only: `date_only` and
+  `usual` with one model (`results/fed_live/`), and `dating` with two models
+  on texts with masked dates (`results/fed_dating/`). The other numbers of the
+  Fed example replay answers that were given to the prompts of the earlier
+  study.
 - The price of the hidden check is a guess before the run: two rounds per
   text. The Fed study needed two on average and nineteen at most.
 - With a live reader the dollar limit can be passed by the calls that are

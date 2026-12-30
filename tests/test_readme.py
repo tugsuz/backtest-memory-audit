@@ -126,24 +126,36 @@ def test_what_the_readme_says_about_the_bench():
 def test_the_date_guesses_next_to_the_published_test(tmp_path):
     text, flat = readme(), one_line(readme())
     assert dating_days.markdown() in text
-    hidden, recent = dating_days.rows()
+    plain, plain_recent, hidden, recent = dating_days.rows("opus")
+    assert (plain["texts"], plain["day"]) == (201, 201) and (plain_recent["texts"], plain_recent["day"]) == (49, 49)
+    assert f"The large model names the release day of all {plain['day']} statements." in flat
     assert (hidden["texts"], hidden["day"], hidden["week"], hidden["month"]) == (201, 185, 185, 185)
     assert (recent["texts"], recent["day"], recent["month"]) == (49, 42, 42)
     pairs = dating_days.guesses("opus")
     released = {true for true, _ in pairs}
     assert all(guess in released for true, guess in pairs if guess != true)        # a wrong guess is the day of another statement
-    assert (f"All {hidden['texts'] - hidden['day']} misses of the large model name another meeting, "
-            f"{hidden['nearest_miss']} days away or more.") in flat
+    assert f"All {hidden['texts'] - hidden['day']} misses name another meeting, {hidden['nearest_miss']} days away or more." in flat
     assert f"names the meeting of {hidden['day']} of the {hidden['texts']}." in flat
     assert ask.GUESS.format(kind=cases.load(example.FED).kind).startswith("You will receive a statement of the Federal Open Market Committee.")
-    low, high = stats.wilson(recent["day"], recent["texts"])
-    assert f"For {recent['day']} of {recent['texts']} the 95% interval runs from {100 * low:.0f} to {100 * high:.0f} percent." in flat
-    small = dating_days.rows("haiku")[0]
-    assert small["day"] == 0 and f"its count is 0 of {small['texts']} by the rule" in flat
+    small, small_recent = dating_days.shown("haiku")                                # the checker of the hiding loop: plain rows only
+    assert (small["day"], small["week"], small["month"]) == (113, 116, 119) and (small_recent["texts"], small_recent["day"]) == (49, 29)
+    assert dating_days.rows("haiku")[2]["day"] == 0 and f"at 0 of {hidden['texts']}, so it has no hidden row" in flat
+    (low, high), (small_low, small_high) = stats.wilson(49, 49), stats.wilson(small_recent["day"], small_recent["texts"])
+    assert (f"49 of 49 has a 95% interval from {100 * low:.0f} to {100 * high:.0f} percent. For the small model, "
+            f"{small_recent['day']} of {small_recent['texts']} has one from {100 * small_low:.0f} to {100 * small_high:.0f}.") in flat
+    paid, asked = 0.0, 0                                                            # the run of 29 December 2026
+    for reader in ("opus", "haiku"):
+        with open(os.path.join(ROOT, "results", "fed_dating", f"results_{reader}.json"), encoding="utf-8") as f:
+            run = json.load(f)
+        assert run["checks_run"] == ["dating"] and run["reader"] == example.model_id(reader)
+        guessed = dating_days.guesses(reader, "plain")
+        near = sum(guess is not None and abs((guess - true).days) <= run["dating"]["text"]["window_days"] for true, guess in guessed)
+        assert (len(guessed), near) == (run["dating"]["text"]["texts"], run["dating"]["text"]["found"]), reader
+        paid, asked = paid + run["cost"]["usd"], asked + len(guessed)
+    assert f"The run asked {asked} questions and cost {paid:.2f} dollars." in flat
     check = example.run(str(tmp_path), readers=("opus",), draws=200)["opus"]["checks"]
     assert (f"The large model falls from {100 * check['usual']['balanced']:.0f}% to "
             f"{100 * check['told']['balanced']:.0f}% and stays far above 50.") in flat
-    assert dating_days.guesses("opus", "plain") is None and "The plain statements have not been dated yet." in flat
 
 
 def test_the_case_with_masked_dates(tmp_path):
@@ -158,6 +170,7 @@ def test_the_case_with_masked_dates(tmp_path):
         at = 0
         for piece in new.text.split("[DATE]"):          # everything outside the tags is the text as it was
             at = old.text.index(piece, at) + len(piece)
+    assert [true.isoformat() for true, _ in dating_days.guesses("opus", "plain")] == [t.id for t in case.texts]
     assert dating_days.masked("since the Committee met in May indicates") == "since the Committee met in [DATE] indicates"
     assert dating_days.masked("on June 30, 2014, and in mid-2015") == "on [DATE], and in mid-[DATE]"
     assert dating_days.masked("The Committee may decide in March 2020.") == "The Committee may decide in [DATE]."
@@ -174,5 +187,7 @@ def test_the_rows_of_a_plain_run_come_first(tmp_path):
     assert plain["which"] == "plain" and (plain["texts"], plain["day"], plain["week"], plain["month"]) == (3, 1, 2, 2)
     assert (plain_recent["texts"], plain_recent["day"], plain_recent["week"]) == (2, 0, 1) and plain_recent["nearest_miss"] == 2
     assert hidden["which"] == "hidden" and (hidden["day"], hidden["nearest_miss"]) == (0, 49)
-    assert "| This study, `claude-opus-5-6` | 3 Fed statements, only the dates masked, 2019 to 2021 | 33% | 67% | 67% |" in dating_days.markdown("opus", str(tmp_path))
+    table = dating_days.markdown(("opus",), str(tmp_path))
+    assert "| `claude-opus-5-6` | 3 Fed statements, only the dates masked, 2019 to 2021 | 33% | 67% | 67% |" in table
+    assert "| `claude-haiku-5-5` |" not in table and dating_days.shown("haiku", str(tmp_path)) == []
 

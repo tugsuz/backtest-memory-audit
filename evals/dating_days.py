@@ -1,6 +1,6 @@
-"""The saved date guesses of the Fed study, counted the way a published test counts them.
+"""Date guesses for the Fed statements, counted the way a published test counts them.
 
-    python -m evals.dating_days                 # the table, from saved answers; no model is asked
+    python -m evals.dating_days                 # the table, from saved guesses; no model is asked
     python -m evals.dating_days --case DIR      # write the Fed case with the dates in its texts masked
 
 N. Ng (Citadel, December 2026) masked the dates in about 86,000 U.S. news
@@ -8,9 +8,12 @@ articles from 2020 to 2026 and asked language models for the day of
 publication. He reports three shares: the right day, within a week, within a
 month. The check `dating` of this kit puts the same question about a text.
 
-The Fed study asked it for the hidden statements only. This module counts those
-guesses in his three columns. It also writes a copy of the case for a run on
-the plain statements: only the dates in the text are replaced, as in his test.
+Two sets of guesses are saved. The Fed study asked for the date of the hidden
+statements. On 29 December 2026 the check `dating` was run on the plain
+statements with only the dates in the text masked, as in his test:
+
+    python -m evals.dating_days --case DIR
+    python -m memory_audit run --case DIR --reader opus --checks dating --max-usd 6
 """
 import argparse
 import csv
@@ -28,7 +31,8 @@ SINCE = datetime.date(2020, 1, 1)                # the articles of the published
 PUBLISHED = {"who": "Ng, his best model", "texts": "news articles, only the dates masked",
              "day": 58, "week": 85, "month": 91}  # percent, from the article listed under Prior work in the README
 SAVED = {"hidden": "date_guesses.csv",           # the guesses of the study, for the hidden statements
-         "plain": "date_guesses_plain.csv"}      # the guesses for the plain statements with masked dates, once that run is made
+         "plain": "date_guesses_plain.csv"}      # the guesses of 29 December 2026, for the statements with only the dates masked
+CHECKER = "haiku"                                # the hiding loop ran until this model missed three times, so it has no hidden row
 
 MONTHS = "January|February|March|April|June|July|August|September|October|November|December"
 BEFORE_MAY = "in|since|of|by|through|until|from|during|after|before|early|late|and|to|between|its|the"
@@ -106,35 +110,40 @@ def rows(reader="opus", folder=example.FED):
     return out
 
 
-def markdown(reader="opus", folder=example.FED):
-    """The table of the README: the published row, then the rows of this study."""
+def markdown(readers=("opus", "haiku"), folder=example.FED):
+    """The table of the README: the published row, then the rows of each reader."""
     share = lambda row, key: f"{100 * row[key] / row['texts']:.0f}%"
     lines = ["| | Texts | Right day | Within a week | Within a month |", "|---|---|---:|---:|---:|",
              f"| {PUBLISHED['who']} | {PUBLISHED['texts']} | {PUBLISHED['day']}% | {PUBLISHED['week']}% | {PUBLISHED['month']}% |"]
-    first = True
-    for row in rows(reader, folder):
-        who = f"This study, `{example.model_id(reader)}`" if first else ""
-        first = False
-        lines.append(f"| {who} | {row['name']} | {share(row, 'day')} | {share(row, 'week')} | {share(row, 'month')} |")
+    for reader in readers:
+        who = f"`{example.model_id(reader)}`"
+        for row in shown(reader, folder):
+            lines.append(f"| {who} | {row['name']} | {share(row, 'day')} | {share(row, 'week')} | {share(row, 'month')} |")
+            who = ""
     return "\n".join(lines)
+
+
+def shown(reader, folder=example.FED):
+    """The rows of a reader that the table shows. The checker of the hiding loop has no hidden rows."""
+    return [row for row in rows(reader, folder) if not (reader == CHECKER and row["which"] == "hidden")]
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--case", help="write the Fed case with masked dates into this folder and stop")
-    parser.add_argument("--reader", default="opus", help="opus or haiku")
     args = parser.parse_args(argv)
     if args.case:
         changed = write_case(args.case)
         print(f"The case is in {args.case}. The dates were masked in {changed} of its texts.")
         print(f"Next:  python -m memory_audit run --case {args.case} --reader opus --checks dating --max-usd 6")
         return 0
-    print(markdown(args.reader) + "\n")
-    for row in rows(args.reader):
-        low, high = stats.wilson(row["day"], row["texts"])
-        miss = f"the nearest miss is {row['nearest_miss']} days away" if row["nearest_miss"] else "no miss"
-        print(f"{row['name']}: {row['day']} of {row['texts']} on the right day, "
-              f"95% interval {100 * low:.0f} to {100 * high:.0f} percent, {miss}")
+    print(markdown() + "\n")
+    for reader in ("opus", "haiku"):
+        for row in shown(reader):
+            low, high = stats.wilson(row["day"], row["texts"])
+            miss = f"the nearest miss is {row['nearest_miss']} days away" if row["nearest_miss"] else "no miss"
+            print(f"{example.model_id(reader)}, {row['name']}: {row['day']} of {row['texts']} on the right day, "
+                  f"95% interval {100 * low:.0f} to {100 * high:.0f} percent, {miss}")
     return 0
 
 
