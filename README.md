@@ -104,6 +104,54 @@ and both rates lie inside the 90% intervals of the study.
 Both conditions hold. The run asked 402 questions and cost 10 cents. Its
 report is in [results/fed_live/report.md](results/fed_live/report.md).
 
+### Next to a published test
+
+N. Ng of Citadel masked the dates in about 86,000 U.S. news articles from 2020
+to 2026 and asked language models for the day of publication (the article is
+listed under Prior work). The check `dating` puts the same question about a
+text. The Fed study asked it for the hidden statements. Its saved guesses can
+be counted in his three columns:
+
+| | Texts | Right day | Within a week | Within a month |
+|---|---|---:|---:|---:|
+| Ng, his best model | news articles, only the dates masked | 58% | 85% | 91% |
+| This study, `claude-opus-5-6` | 201 hidden Fed statements, 1998 to 2026 | 92% | 92% | 92% |
+|  | the 49 of them from 2020 on | 86% | 86% | 86% |
+
+`python -m evals.dating_days` prints the rows of this study from the saved
+answers. The two tests differ in four ways, so the table is not a ranking of
+models.
+
+- **The day is easier for a Fed statement.** Statements come out on about
+  eight days of a year, so a reader who knows the meeting knows the day. All 16
+  misses of the large model name another meeting, 42 days away or more. That is
+  why its three columns are equal. A news article can appear on any day. The
+  column to compare is "within a month".
+- **The texts are harder here.** Ng masked only the dates. In this study names,
+  dates and numbers were masked, and each statement was rewritten until a small
+  model missed its date three times in a row. The large model still names the
+  meeting of 185 of the 201.
+- **The question and the settings differ.** The question here says that the
+  text is a statement of the Federal Open Market Committee, and the model
+  answered at medium effort. Ng's question says that the text is a news
+  article. His models ran with thinking off or at the lowest setting, and he
+  does not name them.
+- **Few statements fall into his years.** For 42 of 49 the 95% interval runs
+  from 73 to 93 percent.
+
+The small model has no row. The loop rewrote each statement until this model
+missed three times, so its count is 0 of 201 by the rule.
+
+Ng also told two models that their training data ended in 2022. They still
+gave the right date for many later articles. The check `told` tries a similar
+remedy on a forecast question: the model is told to use only what was known on
+the release day. It ends the same way here. The large model falls from 94% to
+83% and stays far above 50.
+
+The plain statements have not been dated yet. `python -m evals.dating_days
+--case DIR` writes the Fed case with only the dates in the text masked, as in
+his test, for a run of the check `dating`.
+
 ## How often the audit itself is wrong
 
 With a real model nobody knows the truth. So this test uses made-up readers
@@ -325,6 +373,7 @@ on these files for a sixteenth of the price.
     python -m memory_audit example     # the audit on the Fed study, from saved answers
     python -m memory_audit.demo        # an agent's audit, from messy files to a checked memo
     python -m evals.error_rates        # how often the audit itself is wrong
+    python -m evals.dating_days        # the date guesses of the Fed study, next to a published test
     python -m evals.scenarios          # the 24 scenarios of the agent bench, solved by fixed rules
 
 None of these asks a model. Tested with Python 3.12 and 3.13.
@@ -403,7 +452,7 @@ agent that fits the audit to a team's files, and a test of that agent.
 | `memory_audit/` | The audit (`case`, `ask`, `hide`, `readers`, `score`, `verdict`, `audit`, `report`), the tool server, the agent loop, the memo check, the made-up readers, the demo |
 | `skills/memory-audit/SKILL.md` | The way of working that the agent gets in the system `skill` |
 | `examples/fed/` | The Fed study as a case, with the saved answers of two models |
-| `evals/` | The error-rate test and the agent bench: scenarios, fixed rules, runner, scoring, a viewer for saved audits |
+| `evals/` | The error-rate test and the agent bench: scenarios, fixed rules, runner, scoring, a viewer for saved audits. Also the count of the saved date guesses next to a published test |
 | `results/` | The tables that the tests wrote, the live run on the Fed statements, two full audits by an agent |
 | `docs/brief.md` | The task, the verdict rule, the two tests and the bar, written before any live call |
 | `docs/handoff.md` | How to run each part, what it costs, how to add a check or a scenario |

@@ -12,6 +12,7 @@ design are in [brief.md](brief.md). This file is about how to work with it.
 | `python -m memory_audit.demo` | 3 seconds | An agent's audit on made-up files, with a script as the agent. Writes into `demo_out/` |
 | `python -m evals.error_rates` | half a minute | The error rates of the verdict rule. Writes `results/error_rates.*` |
 | `python -m evals.scenarios --write results` | 15 seconds | All 24 scenarios of the agent bench, run by fixed rules. Writes `results/scenarios.*` |
+| `python -m evals.dating_days` | a second | The saved date guesses of the Fed study in the three columns of a published test. With `--case DIR` it writes the Fed case with only the dates in its texts masked |
 
 Setup: Python 3.12 or 3.13, `pip install -r requirements.txt`. The versions
 are pinned.
