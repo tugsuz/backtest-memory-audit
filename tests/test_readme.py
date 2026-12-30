@@ -129,6 +129,8 @@ def test_the_date_guesses_next_to_the_published_test(tmp_path):
     plain, plain_recent, hidden, recent = dating_days.rows("opus")
     assert (plain["texts"], plain["day"]) == (201, 201) and (plain_recent["texts"], plain_recent["day"]) == (49, 49)
     assert f"The large model names the release day of all {plain['day']} statements." in flat
+    assert f"the larger model names the release day of all {plain['day']}." in flat                     # the state at the top
+    assert "run live for three checks only" in flat and sorted(os.listdir(os.path.join(ROOT, "results"))).count("fed_dating") == 1
     assert (hidden["texts"], hidden["day"], hidden["week"], hidden["month"]) == (201, 185, 185, 185)
     assert (recent["texts"], recent["day"], recent["month"]) == (49, 42, 42)
     pairs = dating_days.guesses("opus")

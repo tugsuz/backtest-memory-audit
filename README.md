@@ -14,11 +14,12 @@ verdict by a fixed rule, what the audit cost, and what it cannot say.
 | An agent that runs the audit | `memory_audit/server.py`, `memory_audit/agent.py`, `skills/` | It looks at a team's files, maps their columns, plans the cheapest order of checks, asks a person before it spends, and writes a memo. Code then checks the memo's verdict and every number in it |
 | Two tests | `evals/` | How often is the audit itself wrong? Does an agent run the audit faithfully? |
 
-**State on 28 December 2026.** Every part has results. The error rates of the
+**State on 29 December 2026.** Every part has results. The error rates of the
 audit are measured. An agent with the skill file ran 12 of 12 held-out audits
 faithfully, with each of two models. On 201 statements of the Federal Reserve
 the audit finds memory, from the saved answers of a finished study and from a
-live model.
+live model. With only the dates in the text masked, the larger model names the
+release day of all 201.
 
 ## The checks
 
@@ -418,7 +419,9 @@ reached. The calls that are already on their way are still paid, five at most.
 - **The made-up readers are simple.** A real model can remember in ways that
   they do not, for example the mood of a period without the outcome of a text.
 - **Most numbers of the Fed example come from saved answers.** The kit's own
-  prompts were run live for two checks and with one model.
+  prompts were run live for three checks only. The two deciding ones ran with
+  one model, and the check `dating` ran with two models on texts with masked
+  dates.
 - **One model family.** The saved answers are from two models of one company.
 - **Twelve held-out scenarios are few, and their files are made up.** Eleven of
   twelve has a 95 percent interval from 65 to 99 percent. Twelve of twelve has
